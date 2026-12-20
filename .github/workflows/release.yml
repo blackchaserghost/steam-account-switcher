@@ -4,9 +4,6 @@ on:
   push:
     tags:
       - 'v*'
-  schedule:
-    # Every Monday 09:00 China Standard Time (01:00 UTC)
-    - cron: '0 1 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -67,10 +64,14 @@ jobs:
         if: steps.check.outputs.should_release == 'true'
         run: node scripts/make-store-zip.mjs
       - name: Prepare release assets
+        id: assets
         if: steps.check.outputs.should_release == 'true'
         run: |
           VERSION="${{ steps.check.outputs.version }}"
-          ls -l "Steam-Switcher-v${VERSION}.crx" "Steam-Switcher-v${VERSION}.zip" "README.md"
+          ZIP=$(ls Steam-Switcher-v${VERSION}_*.zip | sort | tail -n 1)
+          test -f "$ZIP"
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          ls -l "Steam-Switcher-v${VERSION}.crx" "$ZIP" "README.md"
       - name: Upload workflow artifacts
         if: steps.check.outputs.should_release == 'true'
         uses: actions/upload-artifact@v4
@@ -78,7 +79,7 @@ jobs:
           name: release-package
           path: |
             Steam-Switcher-v${{ steps.check.outputs.version }}.crx
-            Steam-Switcher-v${{ steps.check.outputs.version }}.zip
+            Steam-Switcher-v${{ steps.check.outputs.version }}_*.zip
             README.md
       - name: Create release
         if: steps.check.outputs.should_release == 'true'
@@ -87,11 +88,12 @@ jobs:
         run: |
           VERSION="${{ steps.check.outputs.version }}"
           TAG="${{ steps.check.outputs.tag }}"
+          ZIP="${{ steps.assets.outputs.zip }}"
           NOTES="Steam账户切换助手 v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "README.md" --clobber
+            gh release upload "$TAG" "Steam-Switcher-v$VERSION.crx" "$ZIP" "README.md" --clobber
           else
-            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "README.md" --target "$GITHUB_SHA" --title "v$VERSION" --notes "$NOTES"
+            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" "$ZIP" "README.md" --target "$GITHUB_SHA" --title "v$VERSION" --notes "$NOTES"
           fi
 
   publish-edge:

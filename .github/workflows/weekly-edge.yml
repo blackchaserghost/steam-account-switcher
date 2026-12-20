@@ -1,0 +1,77 @@
+name: Weekly Edge publish
+
+on:
+  schedule:
+    # Every Monday 09:00 China Standard Time (01:00 UTC)
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pick newest timestamped zip from latest release
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
+          echo "Latest release: $TAG"
+          gh release view "$TAG" --json assets --jq '.assets[].name' > assets.txt
+          NAME=$(grep -E '^Steam-Switcher-v.+_[0-9]{8}-[0-9]{6}\.zip$' assets.txt | sort | tail -n 1 || true)
+          if [ -z "$NAME" ]; then
+            echo "No timestamped zip asset found in $TAG; skip."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Selected: $NAME"
+          LAST=$(tr -d '\r\n' < .github/edge-last-submission.txt 2>/dev/null || true)
+          if [ -n "$LAST" ] && [ "$LAST" = "$NAME" ]; then
+            echo "Already submitted: $NAME; skip."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+      - name: Download selected zip
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "${{ steps.pick.outputs.tag }}" --pattern "${{ steps.pick.outputs.name }}" --dir dist
+      - name: Publish to Edge Add-ons
+        id: publish
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID || '7ff005d3-04f8-476c-be2f-ea28d57e1211' }}
+          EDGE_PUBLISH_NOTES: Release ${{ steps.pick.outputs.tag }} ${{ steps.pick.outputs.name }}
+        run: |
+          if [ -z "$EDGE_CLIENT_ID" ] || [ -z "$EDGE_API_KEY" ]; then
+            echo "Edge API credentials not configured; skip publish."
+            echo "done=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/edge-publish.mjs "dist/${{ steps.pick.outputs.name }}"
+          echo "done=true" >> "$GITHUB_OUTPUT"
+      - name: Record submitted zip
+        if: steps.publish.outputs.done == 'true'
+        run: |
+          echo "${{ steps.pick.outputs.name }}" > .github/edge-last-submission.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/edge-last-submission.txt
+          if git diff --staged --quiet; then exit 0; fi
+          git commit -m "Record Edge submission ${{ steps.pick.outputs.name }}"
+          git push origin HEAD:main

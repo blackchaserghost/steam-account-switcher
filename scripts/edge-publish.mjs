@@ -1,7 +1,7 @@
 // scripts/edge-publish.mjs — 调用 Microsoft Edge Add-ons Publish API 上传商店包并提交审核
 // 用法：node scripts/edge-publish.mjs [store-zip]
 // 环境变量：EDGE_CLIENT_ID、EDGE_API_KEY（必需）；EDGE_PRODUCT_ID、EDGE_PUBLISH_NOTES、EDGE_POLL_MS、EDGE_TIMEOUT_MS（可选）
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -16,9 +16,14 @@ if (!CLIENT_ID || !API_KEY) {
   console.log('EDGE_CLIENT_ID 或 EDGE_API_KEY 未配置，跳过商店发布');
   process.exit(0);
 }
-const zipPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, `Steam-Switcher-v${manifest.version}.zip`);
-if (!existsSync(zipPath)) {
-  console.error('找不到商店包：' + zipPath);
+function defaultZipPath() {
+  const prefix = `Steam-Switcher-v${manifest.version}_`;
+  const names = readdirSync(ROOT).filter((n) => n.startsWith(prefix) && n.endsWith('.zip')).sort();
+  return names.length ? path.join(ROOT, names[names.length - 1]) : '';
+}
+const zipPath = process.argv[2] ? path.resolve(process.argv[2]) : defaultZipPath();
+if (!zipPath || !existsSync(zipPath)) {
+  console.error('找不到商店包：' + (zipPath || `Steam-Switcher-v${manifest.version}_*.zip`));
   process.exit(1);
 }
 const AUTH = { Authorization: `ApiKey ${API_KEY}`, 'X-ClientID': CLIENT_ID };

@@ -1,5 +1,5 @@
 // scripts/make-store-zip.mjs — 生成 Microsoft Edge Add-ons 商店提交包（纯 Node，无依赖）
-// manifest.json 位于 zip 根，输出 Steam-Switcher-v{version}.zip
+// manifest.json 位于 zip 根，输出 Steam-Switcher-v{version}_{stamp}.zip
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { deflateRawSync } from 'zlib';
 import path from 'path';
@@ -9,6 +9,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const EXT = path.join(ROOT, 'extension');
 const manifest = JSON.parse(readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
+const pad = (n) => String(n).padStart(2, '0');
+const now = new Date();
+const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 
 const CRC_TABLE = (() => {
   const t = new Int32Array(256);
@@ -91,7 +94,7 @@ eocd.writeUInt16LE(entries.length, 10);
 eocd.writeUInt32LE(centralBuf.length, 12);
 eocd.writeUInt32LE(offset, 16);
 const zip = Buffer.concat([...chunks, centralBuf, eocd]);
-const outName = `Steam-Switcher-v${manifest.version}.zip`;
+const outName = `Steam-Switcher-v${manifest.version}_${stamp}.zip`;
 const outPath = path.join(ROOT, outName);
 writeFileSync(outPath, zip);
 console.log('已生成 ' + outName + '（' + entries.length + ' 个条目，' + statSync(outPath).size + ' 字节）');
