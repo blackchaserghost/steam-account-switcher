@@ -45,13 +45,18 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="v$VERSION"; else TAG="${{ github.ref_name }}"; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Prepare release assets
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          cp Steam账户切换助手_v${VERSION}_*.zip "Steam-Switcher-v${VERSION}.zip"
+          ls -l "Steam-Switcher-v${VERSION}.crx" "Steam-Switcher-v${VERSION}.zip" "Steam-Switcher-v${VERSION}-store.zip"
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-package
           path: |
             Steam-Switcher-v${{ steps.meta.outputs.version }}.crx
-            Steam账户切换助手_v${{ steps.meta.outputs.version }}_*.zip
+            Steam-Switcher-v${{ steps.meta.outputs.version }}.zip
             Steam-Switcher-v${{ steps.meta.outputs.version }}-store.zip
       - name: Create release
         env:
@@ -61,9 +66,9 @@ jobs:
           TAG="${{ steps.meta.outputs.tag }}"
           NOTES="Steam账户切换助手 v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "Steam-Switcher-v$VERSION.crx" Steam账户切换助手_v${VERSION}_*.zip "Steam-Switcher-v$VERSION-store.zip" --clobber
+            gh release upload "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "Steam-Switcher-v$VERSION-store.zip" --clobber
           else
-            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" Steam账户切换助手_v${VERSION}_*.zip "Steam-Switcher-v$VERSION-store.zip" --title "v$VERSION" --notes "$NOTES"
+            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "Steam-Switcher-v$VERSION-store.zip" --title "v$VERSION" --notes "$NOTES"
           fi
 
   publish-edge:
