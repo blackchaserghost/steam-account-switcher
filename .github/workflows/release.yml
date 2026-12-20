@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - 'v*'
+  schedule:
+    # Every Monday 09:00 China Standard Time (01:00 UTC)
+    - cron: '0 1 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -13,13 +16,37 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.meta.outputs.version }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      should_release: ${{ steps.check.outputs.should_release }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check manifest version
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8')).version)")
+          TAG="v$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          LATEST=$(gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null || true)
+          echo "Manifest version: $VERSION; latest release: ${LATEST:-none}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skip release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$LATEST" ] && [ "$(printf '%s\n%s\n' "${LATEST#v}" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]; then
+            echo "Manifest version $VERSION is older than latest release $LATEST; skip release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New version $VERSION detected; build and release."
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Prepare signing key
+        if: steps.check.outputs.should_release == 'true'
         env:
           CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
         run: |
@@ -31,48 +58,49 @@ jobs:
           printf '%s' "$CRX_PRIVATE_KEY" | base64 -d > keys/steam-switcher-signing.pem
           chmod 600 keys/steam-switcher-signing.pem
       - name: Run tests
+        if: steps.check.outputs.should_release == 'true'
         run: node tests/run-tests.mjs
       - name: Build CRX
+        if: steps.check.outputs.should_release == 'true'
         run: node crx.mjs
       - name: Build release zip
+        if: steps.check.outputs.should_release == 'true'
         run: node pack.mjs
       - name: Build Edge store package
+        if: steps.check.outputs.should_release == 'true'
         run: node scripts/make-store-zip.mjs
-      - name: Resolve version and tag
-        id: meta
-        run: |
-          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8')).version)")
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="v$VERSION"; else TAG="${{ github.ref_name }}"; fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Prepare release assets
+        if: steps.check.outputs.should_release == 'true'
         run: |
-          VERSION="${{ steps.meta.outputs.version }}"
+          VERSION="${{ steps.check.outputs.version }}"
           cp Steam账户切换助手_v${VERSION}_*.zip "Steam-Switcher-v${VERSION}.zip"
           ls -l "Steam-Switcher-v${VERSION}.crx" "Steam-Switcher-v${VERSION}.zip" "Steam-Switcher-v${VERSION}-store.zip"
       - name: Upload workflow artifacts
+        if: steps.check.outputs.should_release == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: release-package
           path: |
-            Steam-Switcher-v${{ steps.meta.outputs.version }}.crx
-            Steam-Switcher-v${{ steps.meta.outputs.version }}.zip
-            Steam-Switcher-v${{ steps.meta.outputs.version }}-store.zip
+            Steam-Switcher-v${{ steps.check.outputs.version }}.crx
+            Steam-Switcher-v${{ steps.check.outputs.version }}.zip
+            Steam-Switcher-v${{ steps.check.outputs.version }}-store.zip
       - name: Create release
+        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${{ steps.meta.outputs.version }}"
-          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.check.outputs.version }}"
+          TAG="${{ steps.check.outputs.tag }}"
           NOTES="Steam账户切换助手 v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "Steam-Switcher-v$VERSION-store.zip" --clobber
           else
-            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "Steam-Switcher-v$VERSION-store.zip" --title "v$VERSION" --notes "$NOTES"
+            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" "Steam-Switcher-v$VERSION.zip" "Steam-Switcher-v$VERSION-store.zip" --target "$GITHUB_SHA" --title "v$VERSION" --notes "$NOTES"
           fi
 
   publish-edge:
     needs: build
+    if: needs.build.outputs.should_release == 'true'
     uses: ./.github/workflows/edge-publish.yml
     with:
       version: ${{ needs.build.outputs.version }}
