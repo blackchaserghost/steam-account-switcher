@@ -1,5 +1,5 @@
 // scripts/make-store-zip.mjs — 生成 Microsoft Edge Add-ons 商店提交包（纯 Node，无依赖）
-// manifest.json 位于 zip 根，输出 Steam-Switcher-v{version}-store.zip
+// manifest.json 位于 zip 根，输出 Steam-Switcher-v{version}.zip
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { deflateRawSync } from 'zlib';
 import path from 'path';
@@ -91,7 +91,7 @@ eocd.writeUInt16LE(entries.length, 10);
 eocd.writeUInt32LE(centralBuf.length, 12);
 eocd.writeUInt32LE(offset, 16);
 const zip = Buffer.concat([...chunks, centralBuf, eocd]);
-const outName = `Steam-Switcher-v${manifest.version}-store.zip`;
+const outName = `Steam-Switcher-v${manifest.version}.zip`;
 const outPath = path.join(ROOT, outName);
 writeFileSync(outPath, zip);
 console.log('已生成 ' + outName + '（' + entries.length + ' 个条目，' + statSync(outPath).size + ' 字节）');

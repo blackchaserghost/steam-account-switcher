@@ -32,6 +32,6 @@ jobs:
           EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID || '7ff005d3-04f8-476c-be2f-ea28d57e1211' }}
           EDGE_PUBLISH_NOTES: Release v${{ inputs.version }}
         run: |
-          ZIP="dist/Steam-Switcher-v${{ inputs.version }}-store.zip"
+          ZIP="dist/Steam-Switcher-v${{ inputs.version }}.zip"
           if [ ! -f "$ZIP" ]; then echo "::error::Store package not found: $ZIP"; exit 1; fi
           node scripts/edge-publish.mjs "$ZIP"
