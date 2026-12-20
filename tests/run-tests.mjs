@@ -2691,13 +2691,13 @@ test('AO1 浏览器不提供 cookies.onChanged 时后台仍能启动并应答消
   await flushDiag(ext);
 });
 
-test('AR1 设置页的窄屏适配仅在触屏设备生效，桌面布局与弹窗样式不变', async () => {
+test('AR1 设置页的窄屏适配仅在竖屏窄屏生效，桌面布局与弹窗样式不变', async () => {
   const popupCss = fs.readFileSync(path.join(EXT_DIR, 'popup/popup.css'), 'utf8');
   const optionsCss = fs.readFileSync(path.join(EXT_DIR, 'options/options.css'), 'utf8');
   assert.match(popupCss, /body \{[^}]*width: 380px;/);
   assert.doesNotMatch(popupCss, /@media/);
-  assert.match(optionsCss, /@media \(max-width: 720px\) and \(pointer: coarse\)/);
-  const narrow = optionsCss.slice(optionsCss.indexOf('@media (max-width: 720px) and (pointer: coarse)'));
+  assert.match(optionsCss, /@media \(max-width: 720px\) and \(orientation: portrait\)/);
+  const narrow = optionsCss.slice(optionsCss.indexOf('@media (max-width: 720px) and (orientation: portrait)'));
   assert.match(narrow, /\.table-head \{ display: none; \}/);
   assert.match(narrow, /\.acc-row \{ display: flex; flex-wrap: wrap;/);
 });

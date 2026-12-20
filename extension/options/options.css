@@ -218,8 +218,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .diag::-webkit-scrollbar-thumb:hover { background: #4b5a70; background-clip: content-box; }
 .diag::-webkit-scrollbar-corner { background: transparent; }
-/* 触屏窄屏：仅对触屏设备生效，桌面浏览器窗口保持原布局。账户表头隐藏，账户行改为自适应的换行卡片 */
-@media (max-width: 720px) and (pointer: coarse) {
+/* 竖屏窄屏：竖屏且视口宽度不超过 720px 时生效。账户表头隐藏，账户行改为自适应的换行卡片 */
+@media (max-width: 720px) and (orientation: portrait) {
   .wrap { margin: 12px auto; padding: 0 10px; }
   h1 { font-size: 17px; margin-bottom: 12px; }
   .card { padding: 12px; margin-bottom: 12px; }
@@ -238,4 +238,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .chk { font-size: 13px; padding: 4px 0; }
   .hint { font-size: 13px; }
   .diag { font-size: 12px; max-height: 300px; }
+  .modal { align-items: flex-start; padding: 12px; overflow-y: auto; }
+  .modal-box { margin: auto; padding: 12px; }
+  .modal-head button { min-width: 36px; min-height: 36px; padding: 6px 8px; }
+  .modal-body .row { gap: 10px; }
+  .modal-body .row input { flex: 1 1 100%; }
+  .modal-body .row button { flex: 1 1 100%; min-height: 40px; }
 }
