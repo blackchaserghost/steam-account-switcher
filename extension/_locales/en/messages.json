@@ -868,5 +868,89 @@
   },
   "waitLimitAbort": {
     "message": "The operation exceeded the {0}-second wait limit and was aborted (not a user cancellation)"
+  },
+  "linkHeading": {
+    "message": "Add authenticator"
+  },
+  "linkIntro": {
+    "message": "Sign in to Steam to add a new authenticator or replace the existing one"
+  },
+  "linkOpen": {
+    "message": "Add authenticator"
+  },
+  "linkAccountAria": {
+    "message": "Account"
+  },
+  "linkPasswordPlaceholder": {
+    "message": "Password"
+  },
+  "linkPasswordAria": {
+    "message": "Password"
+  },
+  "linkNeedUsername": {
+    "message": "Enter the account name."
+  },
+  "linkStart": {
+    "message": "Sign in and add"
+  },
+  "linkWorking": {
+    "message": "Communicating with Steam…"
+  },
+  "linkHintEmailSent": {
+    "message": "An activation code has been sent to the account email. Enter the activation code."
+  },
+  "linkHintSmsSent": {
+    "message": "An activation code has been sent by SMS to {0}. Enter the activation code."
+  },
+  "linkHintMigrateSent": {
+    "message": "A verification code has been sent to the account email. Enter the code to migrate the authenticator."
+  },
+  "linkNeedPhone": {
+    "message": "This account has no phone number linked. Link a phone number in Steam first."
+  },
+  "linkAccountLocked": {
+    "message": "The account is restricted; an authenticator cannot be added now."
+  },
+  "linkRateLimited": {
+    "message": "Too many requests. Try again later."
+  },
+  "linkAuthenticatorExists": {
+    "message": "This account already has an authenticator."
+  },
+  "linkSessionExpired": {
+    "message": "The sign-in session has expired. Sign in again."
+  },
+  "linkNeedPassword": {
+    "message": "Enter the Steam password."
+  },
+  "linkNeedCode": {
+    "message": "Enter the verification code."
+  },
+  "linkMissingSteamId": {
+    "message": "Steam did not return the account ID. Try again."
+  },
+  "linkNoAccessToken": {
+    "message": "Steam did not return an access token. Try again."
+  },
+  "linkAddFailed": {
+    "message": "Failed to add the authenticator, status {0}."
+  },
+  "linkBadActivationCode": {
+    "message": "The verification code is incorrect. Enter it again."
+  },
+  "linkFinalizeFailed": {
+    "message": "The authenticator activation did not complete. Sign in again and retry."
+  },
+  "linkMigrateFailed": {
+    "message": "The authenticator migration failed. Enter the code again or start over."
+  },
+  "linkLoginFailed": {
+    "message": "Steam sign-in failed."
+  },
+  "linkDone": {
+    "message": "The authenticator has been added and saved. Store the revocation code securely."
+  },
+  "linkRevocationCode": {
+    "message": "Revocation code: {0}"
   }
 }

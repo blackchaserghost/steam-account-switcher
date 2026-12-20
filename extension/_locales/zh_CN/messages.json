@@ -868,5 +868,89 @@
   },
   "waitLimitAbort": {
     "message": "本次操作超出 {0} 秒等待上限，已中止（不是用户取消）"
+  },
+  "linkHeading": {
+    "message": "添加令牌"
+  },
+  "linkIntro": {
+    "message": "登录 Steam 为账户添加新令牌或替换原有令牌"
+  },
+  "linkOpen": {
+    "message": "添加令牌"
+  },
+  "linkAccountAria": {
+    "message": "账户"
+  },
+  "linkPasswordPlaceholder": {
+    "message": "密码"
+  },
+  "linkPasswordAria": {
+    "message": "密码"
+  },
+  "linkNeedUsername": {
+    "message": "请输入账户。"
+  },
+  "linkStart": {
+    "message": "登录并添加"
+  },
+  "linkWorking": {
+    "message": "正在与 Steam 通信…"
+  },
+  "linkHintEmailSent": {
+    "message": "激活码已发送到账户邮箱，请输入收到的激活码"
+  },
+  "linkHintSmsSent": {
+    "message": "激活码已通过短信发送到 {0}，请输入收到的激活码"
+  },
+  "linkHintMigrateSent": {
+    "message": "验证码已发送到账户邮箱，请输入验证码以迁移令牌"
+  },
+  "linkNeedPhone": {
+    "message": "该账户尚未绑定手机号，无法添加令牌。请先在 Steam 绑定手机号。"
+  },
+  "linkAccountLocked": {
+    "message": "账户受限，暂时无法添加令牌。"
+  },
+  "linkRateLimited": {
+    "message": "请求过于频繁，请稍后再试。"
+  },
+  "linkAuthenticatorExists": {
+    "message": "该账户已有手机令牌。"
+  },
+  "linkSessionExpired": {
+    "message": "登录会话已失效，请重新登录。"
+  },
+  "linkNeedPassword": {
+    "message": "请输入 Steam 密码。"
+  },
+  "linkNeedCode": {
+    "message": "请输入验证码。"
+  },
+  "linkMissingSteamId": {
+    "message": "Steam 没有返回账户 ID，请重试。"
+  },
+  "linkNoAccessToken": {
+    "message": "Steam 没有返回访问令牌，请重试。"
+  },
+  "linkAddFailed": {
+    "message": "添加令牌失败，状态 {0}。"
+  },
+  "linkBadActivationCode": {
+    "message": "验证码不正确，请重新输入。"
+  },
+  "linkFinalizeFailed": {
+    "message": "令牌激活未完成，请重新登录后再试。"
+  },
+  "linkMigrateFailed": {
+    "message": "令牌迁移失败，请重新输入验证码或重新开始。"
+  },
+  "linkLoginFailed": {
+    "message": "Steam 登录失败。"
+  },
+  "linkDone": {
+    "message": "令牌已添加并保存。请妥善保存恢复代码。"
+  },
+  "linkRevocationCode": {
+    "message": "恢复代码：{0}"
   }
 }

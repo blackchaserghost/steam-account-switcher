@@ -746,6 +746,45 @@ test('M2 缓存里的令牌已过期 → 不走重放，落到续期', async () 
   assert.doesNotMatch(diagText(env), /路径=缓存重放/);
 });
 
+test('M3 缓存重放被挡的原因可逐项区分', () => {
+  const { ext } = setup();
+  const past = Math.floor(Date.now() / 1000) - 3600;
+  const dead = 'h.' + Buffer.from(JSON.stringify({ exp: past }), 'utf8').toString('base64url') + '.s';
+  const future = Math.floor(Date.now() / 1000) + 3600;
+  const live = 'h.' + Buffer.from(JSON.stringify({ exp: future }), 'utf8').toString('base64url') + '.s';
+  const R = (...a) => ext.call('replayBlockReason', ...a);
+  assert.equal(R({ cookies: loginCookies(SID, live) }, SID, true), '强制切换');
+  assert.equal(R(null, SID, false), '无会话缓存');
+  assert.equal(R({ cookies: [] }, '', false), '缺少 SteamID');
+  assert.equal(R({ cookies: loginCookies(SID, live), revokedAt: Date.now() }, SID, false), '会话已撤销');
+  assert.equal(R({ cookies: [{ name: 'steamLoginSecure', value: SID_OLD + '||' + live, domain: 'store.steampowered.com', path: '/', hostOnly: true }] }, SID, false), '缓存缺少 steamLoginSecure');
+  assert.equal(R({ cookies: [{ name: 'steamLoginSecure', value: SID + '||' + live, domain: 'store.steampowered.com', path: '/', hostOnly: true }] }, SID, false), '五域不全');
+  assert.equal(R({ cookies: loginCookies(SID, dead) }, SID, false), '令牌已过期');
+  assert.equal(R({ cookies: loginCookies(SID, live) }, SID, false), '');
+});
+
+test('M4 续期复用探测阶段列过的 jar 清单当快照，并记录未走重放的原因', async () => {
+  const past = Math.floor(Date.now() / 1000) - 3600;
+  const dead = 'h.' + Buffer.from(JSON.stringify({ exp: past }), 'utf8').toString('base64url') + '.s';
+  const { env, ext } = setup({
+    local: { sessions: { [ACC]: { steamId64: SID, refreshToken: 'rt-live', cookies: loginCookies(SID, dead) } } },
+    cookies: loginCookies(SID, dead)
+  });
+  let getAll = 0;
+  const origGetAll = env.chrome.cookies.getAll;
+  env.chrome.cookies.getAll = function (f) { getAll++; return origGetAll.call(env.chrome.cookies, f); };
+  ext.global.SteamAuth.renewViaRefreshToken = async () => {
+    await seedLoginCookies(env.chrome, SID, 'tok-fresh');
+    return { ok: true, refreshToken: 'rt-next', mintPath: '页面上下文', mintTiming: { backendMs: 0, pageMs: 120 } };
+  };
+  const res = await ext.call('silentSwitchViaContentScript', ACC, { name: ACC, steamId64: SID, password: 'pw' });
+  assert.equal(res.ok, true, JSON.stringify(plain(res)));
+  assert.equal(res.via, 'refresh_token');
+  assert.equal(getAll, 6, '整读只应有探测与续期后的抓取各一轮（每轮 3 个域过滤），快照必须复用探测清单');
+  await flushDiag(ext);
+  assert.match(diagText(env), /未走缓存重放：令牌已过期/);
+});
+
 // ---------- T. 凭据保护与判定码 ----------
 test('T1 页面注入失败（借到的标签页是错误页）不得销毁 refresh_token', async () => {
   const { env, ext } = setup({ local: { sessions: { [ACC]: { steamId64: SID, refreshToken: 'rt-keep', cookies: [] } } } });
@@ -2114,6 +2153,7 @@ test('AI3 完整登录把 onSession 回调交给 webLogin', async () => {
   ext.global.SteamAuth.webLogin = async (opts) => { seen.push(opts); return { ok: false, msg: 'stub' }; };
   await ext.call('silentSwitchViaContentScript', ACC, { name: ACC, steamId64: SID, password: 'pw' });
   assert.equal(typeof seen[0].onSession, 'function');
+  assert.equal(typeof seen[0].onPhase, 'function', 'webLogin 的阶段打点必须接到切换相位日志');
 });
 
 test('AI4 拿不到 ID 时不乱写账户表', async () => {
@@ -2138,10 +2178,13 @@ test('AI5 真实 webLogin 在 BeginAuthSession 之后立刻回调 onSession', as
   const { ext } = setup({ fetch: fetchImpl });
   const auth = ext.global.SteamAuth;
   const seen = [];
-  try { await auth.webLogin({ username: 'u3', password: 'pw', onSession: (s) => seen.push(s) }); } catch (e) { /* 后续步骤不在用例范围 */ }
+  const phases = [];
+  try { await auth.webLogin({ username: 'u3', password: 'pw', onSession: (s) => seen.push(s), onPhase: (m) => phases.push(m) }); } catch (e) { /* 后续步骤不在用例范围 */ }
   assert.equal(seen.length, 1, 'onSession 必须恰好回调一次');
   assert.equal(seen[0].steamid, '12345');
   assert.equal(seen[0].username, 'u3');
+  assert.equal(phases[0], '公钥', '第一段打点必须在公钥之后');
+  assert.equal(phases[1], '会话', '第二段打点必须在 BeginAuthSession 之后');
 });
 
 // ---------- AJ. 切换热路径：承载页提前登记、探测合一、宽限收紧 ----------
@@ -2888,6 +2931,300 @@ test('AS4 登录错误分类兼容英文输入并输出对应语言', () => {
   assert.ok(zh.call('classifyLoginError', 'finalizelogin HTTP 403').indexOf('Steam 拒绝了这次登录收尾') === 0);
   assert.ok(zh.call('classifyLoginError', 'TwoFactorCodeMismatch').indexOf('Steam 不接受该账户导入的手机令牌码') === 0);
   assert.ok(zh.call('classifyLoginError', '随机异常').length > 0);
+});
+
+// ---------- TL. 通过 Steam 登录添加/迁移令牌 ----------
+const TL_SECRET_B64 = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+const TL_SECRET_BUF = Buffer.from(TL_SECRET_B64, 'base64');
+const TL_IDENTITY_B64 = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC';
+const TL_IDENTITY_BUF = Buffer.from(TL_IDENTITY_B64, 'base64');
+const TL_SECRET1_BUF = Buffer.from('DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD', 'base64');
+function pbMsg(field, bytes) {
+  const raw = Buffer.from(bytes);
+  const head = [(field << 3) | 2];
+  let n = raw.length;
+  while (n > 127) { head.push((n & 127) | 128); n >>= 7; }
+  head.push(n);
+  return Buffer.concat([Buffer.from(head), raw]);
+}
+function pbRead(buf) {
+  const b = Buffer.from(buf);
+  const out = [];
+  let pos = 0;
+  const varint = () => {
+    let shift = 0n, val = 0n, byte;
+    do { byte = b[pos++]; val |= BigInt(byte & 0x7f) << shift; shift += 7n; } while (byte & 0x80);
+    return val;
+  };
+  while (pos < b.length) {
+    const tag = varint();
+    const field = Number(tag >> 3n);
+    const wire = Number(tag & 7n);
+    if (wire === 0) out.push({ field, wire, value: varint() });
+    else if (wire === 1) { out.push({ field, wire, bytes: b.slice(pos, pos + 8) }); pos += 8; }
+    else if (wire === 2) { const len = Number(varint()); out.push({ field, wire, bytes: b.slice(pos, pos + len) }); pos += len; }
+    else if (wire === 5) { out.push({ field, wire, bytes: b.slice(pos, pos + 4) }); pos += 4; }
+    else break;
+  }
+  return out;
+}
+function pbGet(list, field) { return list.filter((x) => x.field === field); }
+function formProto(init) {
+  const body = init && init.body;
+  const b64 = body && typeof body.get === 'function' ? body.get('input_protobuf_encoded') : '';
+  return Buffer.from(String(b64 || ''), 'base64');
+}
+function tlRsa() {
+  return apiResp(Buffer.concat([pbLen(1, RSA_MOD), pbLen(2, '010001'), pbVarint(3, 99)]), { 'x-eresult': '1', date: new Date().toUTCString() });
+}
+function tlBegin(types) {
+  const parts = [pbVarint(1, 777), pbMsg(2, Buffer.from('req-1', 'utf8')), pbVarint(5, 12345)];
+  for (const t of types) parts.push(pbMsg(4, Buffer.concat([pbVarint(1, t)])));
+  return apiResp(Buffer.concat(parts), { 'x-eresult': '1' });
+}
+function tlAddBody() {
+  return Buffer.concat([
+    pbMsg(1, TL_SECRET_BUF), pbVarint(2, 4242), pbLen(3, 'R-E2E'), pbLen(4, 'otpauth://x'),
+    pbVarint(5, 1700000000), pbLen(6, 'test_account'), pbLen(7, 'gid'), pbMsg(8, TL_IDENTITY_BUF),
+    pbMsg(9, TL_SECRET1_BUF), pbVarint(10, 1), pbVarint(12, 3)
+  ]);
+}
+
+test('TL1 mobileLogin 以 MobileApp 平台发起凭证登录并进入令牌码阶段', async () => {
+  const bodies = [];
+  const fetchImpl = async (url, init) => {
+    const u = String(url);
+    if (/GetPasswordRSAPublicKey/.test(u)) return tlRsa();
+    if (/BeginAuthSessionViaCredentials/.test(u)) { bodies.push(formProto(init)); return tlBegin([3]); }
+    throw new Error('unexpected request ' + u);
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  const out = await ext.global.SteamAuth.mobileLogin({ username: 'mobile_u1', password: 'pw', sharedSecret: '' });
+  assert.equal(out.ok, false);
+  assert.equal(out.needCode, true);
+  assert.equal(out.codeType, 3);
+  assert.equal(out.session.steamid, '12345');
+  assert.equal(out.session.clientId, '777');
+  const f = pbRead(bodies[0]);
+  assert.equal(Number(pbGet(f, 6)[0].value), 3, 'platform_type 必须为 3');
+  assert.equal(pbGet(f, 8)[0].bytes.toString('utf8'), 'Mobile', 'website_id 必须为 Mobile');
+  assert.equal(Number(pbGet(f, 5)[0].value), 0, 'remember_login 必须为 false');
+  const dd = pbRead(pbGet(f, 9)[0].bytes);
+  assert.equal(Number(pbGet(dd, 2)[0].value), 3, 'device_details.platform_type 必须为 3');
+  assert.equal(pbGet(dd, 1)[0].bytes.toString('utf8'), 'Steam Account Switcher');
+});
+
+test('TL2 mobileLogin 带令牌时自动提交 TOTP 并返回 access_token', async () => {
+  let guardBody = null;
+  const fetchImpl = async (url, init) => {
+    const u = String(url);
+    if (/GetPasswordRSAPublicKey/.test(u)) return tlRsa();
+    if (/BeginAuthSessionViaCredentials/.test(u)) return tlBegin([3]);
+    if (/UpdateAuthSessionWithSteamGuardCode/.test(u)) { guardBody = formProto(init); return apiResp(Buffer.alloc(0), { 'x-eresult': '1' }); }
+    if (/PollAuthSessionStatus/.test(u)) return apiResp(Buffer.concat([pbLen(3, 'rt-1'), pbLen(4, 'at-1'), pbLen(6, 'mobile_u2')]), { 'x-eresult': '1' });
+    throw new Error('unexpected request ' + u);
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  const out = await ext.global.SteamAuth.mobileLogin({ username: 'mobile_u2', password: 'pw', sharedSecret: TL_SECRET_B64 });
+  assert.equal(out.ok, true, JSON.stringify(plain(out)));
+  assert.equal(out.accessToken, 'at-1');
+  assert.equal(out.refreshToken, 'rt-1');
+  assert.equal(out.steamid, '12345');
+  assert.ok(guardBody, '必须自动提交令牌码');
+  const gf = pbRead(guardBody);
+  assert.equal(Number(pbGet(gf, 4)[0].value), 3, 'code_type 必须为 3');
+  assert.equal(pbGet(gf, 3)[0].bytes.toString('utf8').length, 5, 'TOTP 必须为 5 位');
+});
+
+test('TL3 addAuthenticator 携带 access_token 并解码令牌字段', async () => {
+  let tfUrl = '';
+  let reqBody = null;
+  const fetchImpl = async (url, init) => {
+    if (/ITwoFactorService\/AddAuthenticator\/v1/.test(String(url))) { tfUrl = String(url); reqBody = formProto(init); return apiResp(tlAddBody(), { 'x-eresult': '1' }); }
+    throw new Error('unexpected request ' + url);
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  const resp = await ext.global.SteamAuth.addAuthenticator(SID, 'at-xyz', 'android:dev-1', 0);
+  assert.ok(tfUrl.indexOf('?access_token=at-xyz') > 0, '必须携带 access_token：' + tfUrl);
+  assert.equal(resp.sharedSecret, TL_SECRET_BUF.toString('base64'));
+  assert.equal(resp.identitySecret, TL_IDENTITY_BUF.toString('base64'));
+  assert.equal(resp.secret1, TL_SECRET1_BUF.toString('base64'));
+  assert.equal(resp.revocationCode, 'R-E2E');
+  assert.equal(resp.serialNumber, '4242');
+  assert.equal(resp.status, 1);
+  assert.equal(resp.confirmType, 3);
+  assert.equal(resp.accountName, 'test_account');
+  const f = pbRead(reqBody);
+  assert.equal(Number(pbGet(f, 4)[0].value), 1, 'authenticator_type 必须为 1');
+  assert.equal(pbGet(f, 5)[0].bytes.toString('utf8'), 'android:dev-1');
+  assert.equal(pbGet(f, 6)[0].bytes.toString('utf8'), '1');
+  assert.equal(Number(pbGet(f, 8)[0].value), 2, 'version 必须为 2');
+});
+
+test('TL4 ITwoFactorService 非 1 的 x-eresult 抛错并带 eresult', async () => {
+  const fetchImpl = async () => apiResp(Buffer.alloc(0), { 'x-eresult': '29', 'x-error_message': 'DuplicateRequest' });
+  const { ext } = setup({ fetch: fetchImpl });
+  let err = null;
+  try { await ext.global.SteamAuth.addAuthenticator(SID, 'at-1', 'dev', 0); } catch (e) { err = e; }
+  assert.ok(err, '必须抛错');
+  assert.equal(err.eresult, 29);
+  assert.match(String(err.message), /AddAuthenticator/);
+});
+
+test('TL5 finalizeAddAuthenticator 区分令牌码错误、成功与重试耗尽', async () => {
+  const runFin = async (bodyBuf, opts) => {
+    const bodies = [];
+    const { ext } = setup({ fetch: async (url, init) => { bodies.push(formProto(init)); return apiResp(bodyBuf, { 'x-eresult': '1' }); } });
+    const out = await ext.global.SteamAuth.finalizeAddAuthenticator(SID, 'at-1', TL_SECRET_B64, 'ACT-1', false, 0, opts || { maxTries: 1 });
+    return { out: plain(out), bodies };
+  };
+  const bad = await runFin(pbVarint(4, 89));
+  assert.equal(bad.out.ok, false);
+  assert.equal(bad.out.reason, 'bad_code');
+  assert.equal(bad.out.tries, 1);
+  const badBody = pbRead(bad.bodies[0]);
+  assert.equal(pbGet(badBody, 4)[0].bytes.toString('utf8'), 'ACT-1', '激活码必须写入字段 4');
+  assert.equal(Number(pbGet(badBody, 6)[0].value), 0, '邮箱激活时 validate_sms_code 必须为 false');
+  const ok = await runFin(pbVarint(1, 1));
+  assert.equal(ok.out.ok, true, JSON.stringify(ok.out));
+  const ex = await runFin(pbVarint(2, 1), { maxTries: 1 });
+  assert.equal(ex.out.ok, false);
+  assert.equal(ex.out.reason, 'exhausted');
+  assert.equal(ex.out.tries, 1);
+  const { ext: ext89 } = setup({ fetch: async () => apiResp(Buffer.alloc(0), { 'x-eresult': '89', 'x-error_message': 'InvalidActivationCode' }) });
+  const out89 = plain(await ext89.global.SteamAuth.finalizeAddAuthenticator(SID, 'at-1', TL_SECRET_B64, 'ACT-1', true, 0, { maxTries: 1 }));
+  assert.deepEqual(out89, { ok: false, status: 89, reason: 'bad_code', tries: 1 });
+  assert.equal(ext89.global.SteamAuth.windowWaitSeconds(1000000020, 1000000049), 2);
+  assert.equal(ext89.global.SteamAuth.windowWaitSeconds(1000000020, 1000000050), 0);
+});
+
+test('TL6 removeAuthenticatorStart 与 Continue 解析 replacement_token', async () => {
+  const replacement = Buffer.concat([pbMsg(1, TL_SECRET_BUF), pbVarint(2, 999), pbLen(3, 'R-NEW-1'), pbLen(6, 'test_account'), pbMsg(8, TL_IDENTITY_BUF), pbVarint(10, 1)]);
+  let contBody = null;
+  let startCalled = 0;
+  const fetchImpl = async (url, init) => {
+    const u = String(url);
+    if (u.indexOf('RemoveAuthenticatorViaChallengeStart') >= 0) { startCalled++; return apiResp(Buffer.alloc(0), { 'x-eresult': '1' }); }
+    if (u.indexOf('RemoveAuthenticatorViaChallengeContinue') >= 0) { contBody = formProto(init); return apiResp(Buffer.concat([pbVarint(1, 1), pbMsg(2, replacement)]), { 'x-eresult': '1' }); }
+    throw new Error('unexpected ' + u);
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  const st = await ext.global.SteamAuth.removeAuthenticatorStart('at-1');
+  assert.equal(startCalled, 1);
+  assert.equal(st.ok, true, '空响应体按成功处理');
+  const out = await ext.global.SteamAuth.removeAuthenticatorContinue('at-1', 'K9F2X');
+  assert.equal(out.ok, true, JSON.stringify(plain(out)));
+  assert.equal(out.response.sharedSecret, TL_SECRET_BUF.toString('base64'));
+  assert.equal(out.response.revocationCode, 'R-NEW-1');
+  const f = pbRead(contBody);
+  assert.equal(pbGet(f, 1)[0].bytes.toString('utf8'), 'K9F2X');
+  assert.equal(Number(pbGet(f, 2)[0].value), 1, 'generate_new_token 必须为 true');
+  assert.equal(Number(pbGet(f, 3)[0].value), 2, 'version 必须为 2');
+  const { ext: extBad } = setup({ fetch: async () => apiResp(pbVarint(1, 0), { 'x-eresult': '1' }) });
+  const bad = plain(await extBad.global.SteamAuth.removeAuthenticatorContinue('at-1', 'X'));
+  assert.equal(bad.ok, false);
+  assert.equal(bad.reason, 'bad_code');
+  const { ext: extEmpty } = setup({ fetch: async () => apiResp(Buffer.alloc(0), { 'x-eresult': '1' }) });
+  const empty = plain(await extEmpty.global.SteamAuth.removeAuthenticatorContinue('at-1', 'X'));
+  assert.equal(empty.ok, false);
+  assert.equal(empty.reason, 'no_token');
+});
+
+test('TL7 令牌添加消息仅限扩展页且无会话时报会话失效', async () => {
+  const { env } = setup();
+  const denied = await sendMsg(env, { type: 'TOKEN_LINK_STATUS' }, { id: 'test-extension-id', url: 'https://example.com/', origin: 'https://example.com' });
+  assert.deepEqual(plain(denied), { ok: false, msg: 'denied' });
+  const deniedStart = await sendMsg(env, { type: 'TOKEN_LINK_START', username: 'u', password: 'pw' }, { id: 'test-extension-id', url: 'https://example.com/' });
+  assert.deepEqual(plain(deniedStart), { ok: false, msg: 'denied' });
+  const idle = await sendMsg(env, { type: 'TOKEN_LINK_STATUS' });
+  assert.deepEqual(plain(idle), { ok: true, active: false });
+  const noUser = await sendMsg(env, { type: 'TOKEN_LINK_START', username: '  ', password: 'pw' });
+  assert.equal(noUser.ok, false);
+  assert.equal(noUser.msg, '请输入账户。');
+  const { env: env2 } = setup({ local: { accounts: [{ name: ACC, steamId64: SID }] } });
+  const noPwd = await sendMsg(env2, { type: 'TOKEN_LINK_START', username: ACC, password: '' });
+  assert.equal(noPwd.msg, '请输入 Steam 密码。');
+  const expired = await sendMsg(env, { type: 'TOKEN_LINK_FINALIZE', code: 'ABC' });
+  assert.equal(expired.msg, '登录会话已失效，请重新登录。');
+  const expired2 = await sendMsg(env, { type: 'TOKEN_LINK_CODE', code: 'ABC' });
+  assert.equal(expired2.msg, '登录会话已失效，请重新登录。');
+});
+
+test('TL8 令牌码登录后进入激活阶段，FINALIZE 成功写入账户令牌', async () => {
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (/GetPasswordRSAPublicKey/.test(u)) return tlRsa();
+    if (/BeginAuthSessionViaCredentials/.test(u)) return tlBegin([3]);
+    if (/UpdateAuthSessionWithSteamGuardCode/.test(u)) return apiResp(Buffer.alloc(0), { 'x-eresult': '1' });
+    if (/PollAuthSessionStatus/.test(u)) return apiResp(Buffer.concat([pbLen(3, 'rt-1'), pbLen(4, 'at-1'), pbLen(6, 'test_account')]), { 'x-eresult': '1' });
+    if (/ITwoFactorService\/AddAuthenticator\/v1/.test(u)) return apiResp(tlAddBody(), { 'x-eresult': '1' });
+    if (/ITwoFactorService\/FinalizeAddAuthenticator\/v1/.test(u)) return apiResp(pbVarint(1, 1), { 'x-eresult': '1' });
+    throw new Error('unexpected ' + u);
+  };
+  const { env } = setup({ fetch: fetchImpl });
+  const started = await sendMsg(env, { type: 'TOKEN_LINK_START', username: 'new_user', password: 'pw' });
+  assert.equal(started.ok, true, JSON.stringify(plain(started)));
+  assert.equal(started.stage, 'code');
+  assert.equal(env.stored('tokenLink').stage, 'code');
+  const coded = await sendMsg(env, { type: 'TOKEN_LINK_CODE', code: '22222' });
+  assert.equal(coded.ok, true, JSON.stringify(plain(coded)));
+  assert.equal(coded.stage, 'finalize');
+  assert.equal(coded.confirmType, 3);
+  const st = env.stored('tokenLink');
+  assert.equal(st.stage, 'finalize');
+  assert.equal(st.accessToken, 'at-1');
+  assert.ok(String(st.deviceId).indexOf('android:') === 0, 'deviceId 必须由 steamid 派生：' + st.deviceId);
+  const status = await sendMsg(env, { type: 'TOKEN_LINK_STATUS' });
+  assert.equal(status.active, true);
+  assert.equal(status.stage, 'finalize');
+  const fin = await sendMsg(env, { type: 'TOKEN_LINK_FINALIZE', code: 'ACT-1' });
+  assert.equal(fin.ok, true, JSON.stringify(plain(fin)));
+  assert.equal(fin.stage, 'done');
+  assert.equal(fin.revocationCode, 'R-E2E');
+  const all = env.stored('accounts');
+  assert.equal(all.length, 2, '新用户名必须新增账户');
+  const acc = all[1];
+  assert.equal(acc.name, 'new_user');
+  assert.equal(acc.loginName, 'test_account');
+  assert.equal(acc.steamId64, '12345');
+  assert.equal(acc.password, 'pw', '输入的密码必须写入账户');
+  assert.equal(acc.sharedSecret, TL_SECRET_BUF.toString('base64'));
+  assert.equal(acc.identitySecret, TL_IDENTITY_BUF.toString('base64'));
+  assert.equal(acc.maFile.revocation_code, 'R-E2E');
+  assert.equal(acc.maFile.fully_enrolled, true);
+  assert.equal(acc.maFile.device_id, st.deviceId);
+  assert.equal(acc.maFile.steam_id, '12345');
+  assert.equal(env.stored('tokenLink'), undefined, '完成后临时会话必须清除');
+  const after = await sendMsg(env, { type: 'TOKEN_LINK_STATUS' });
+  assert.deepEqual(plain(after), { ok: true, active: false });
+});
+
+test('TL9 已有令牌的账户自动进入迁移阶段，验证码完成后保存新令牌', async () => {
+  const replacement = Buffer.concat([pbMsg(1, TL_SECRET_BUF), pbVarint(2, 999), pbLen(3, 'R-NEW-1'), pbLen(6, 'test_account'), pbMsg(8, TL_IDENTITY_BUF), pbVarint(10, 1)]);
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (/GetPasswordRSAPublicKey/.test(u)) return tlRsa();
+    if (/BeginAuthSessionViaCredentials/.test(u)) return tlBegin([3]);
+    if (/UpdateAuthSessionWithSteamGuardCode/.test(u)) return apiResp(Buffer.alloc(0), { 'x-eresult': '1' });
+    if (/PollAuthSessionStatus/.test(u)) return apiResp(Buffer.concat([pbLen(3, 'rt-1'), pbLen(4, 'at-1'), pbLen(6, 'test_account')]), { 'x-eresult': '1' });
+    if (/ITwoFactorService\/AddAuthenticator\/v1/.test(u)) return apiResp(Buffer.alloc(0), { 'x-eresult': '29', 'x-error_message': 'DuplicateRequest' });
+    if (/RemoveAuthenticatorViaChallengeStart/.test(u)) return apiResp(Buffer.alloc(0), { 'x-eresult': '1' });
+    if (/RemoveAuthenticatorViaChallengeContinue/.test(u)) return apiResp(Buffer.concat([pbVarint(1, 1), pbMsg(2, replacement)]), { 'x-eresult': '1' });
+    throw new Error('unexpected ' + u);
+  };
+  const { env } = setup({ fetch: fetchImpl, local: { accounts: [{ name: ACC, steamId64: SID, password: 'pw', sharedSecret: TL_SECRET_B64 }] } });
+  const started = await sendMsg(env, { type: 'TOKEN_LINK_START', username: ACC, password: 'pw' });
+  assert.equal(started.ok, true, JSON.stringify(plain(started)));
+  assert.equal(started.stage, 'migrateCode');
+  assert.equal(env.stored('tokenLink').stage, 'migrateCode');
+  const done = await sendMsg(env, { type: 'TOKEN_LINK_MIGRATE_CONTINUE', code: 'K9F2X' });
+  assert.equal(done.ok, true, JSON.stringify(plain(done)));
+  assert.equal(done.stage, 'done');
+  assert.equal(done.revocationCode, 'R-NEW-1');
+  const acc = env.stored('accounts')[0];
+  assert.equal(acc.maFile.revocation_code, 'R-NEW-1');
+  assert.equal(acc.maFile.shared_secret, TL_SECRET_BUF.toString('base64'));
+  assert.equal(env.stored('tokenLink'), undefined);
 });
 
 // ---------- 运行 ----------

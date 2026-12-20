@@ -35,6 +35,49 @@ h1 { font-size: 20px; margin: 0 0 16px; }
 .card h2 { font-size: 15px; margin: 0 0 10px; }
 .hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hidden { display: none !important; }
+.push-right { margin-left: auto; }
+/* 添加令牌子窗口 */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 11, 16, .72);
+}
+.modal-box {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  padding: 14px 16px;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 600; }
+.modal-head button { padding: 2px 8px; font-size: 16px; line-height: 1.2; }
+.modal-body { margin-top: 10px; }
+#linkStage { margin-top: 10px; }
+#linkStage .row { margin-top: 8px; }
+#linkHint { margin: 0 0 2px; }
+#linkMsg { margin: 8px 0 0; }
+#linkResult { margin-top: 8px; }
+.modal-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+select {
+  flex: 1;
+  min-width: 120px;
+  background: var(--sunken);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-family: inherit;
+}
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 input[type=text], input[type=password] {
   flex: 1;
   min-width: 20px;
@@ -182,6 +225,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .card { padding: 12px; margin-bottom: 12px; }
   .table-head { display: none; }
   input[type=text], input[type=password] { font-size: 16px; padding: 8px 10px; }
+  select { font-size: 16px; padding: 8px 10px; }
   button { font-size: 13px; padding: 8px 12px; }
   .acc-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
   .acc-row button.drag-handle { flex: 0 0 34px; width: 34px; height: 34px; }

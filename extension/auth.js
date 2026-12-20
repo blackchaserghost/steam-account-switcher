@@ -714,10 +714,12 @@
     const sharedSecret = opts.sharedSecret || '';
     const signal = opts.signal || null;
     const log = (m) => { try { opts.onProgress && opts.onProgress(m); } catch (e) {} };
+    const phase = (m) => { try { opts.onPhase && opts.onPhase(m); } catch (e) {} };
     throwIfAborted(signal);
 
     // 1) RSA 公钥（timestamp 只回填给 Steam，不拿它算时钟偏移）；后台可能已经预取好
     const firstKey = await rsaKeyFor(username, signal);
+    phase('公钥');
     // 时钟偏移：用响应的 HTTP Date 头算（±5 分钟之外一律视为不可信，按 0 处理）
     const skew = lastServerTimeSec ? (lastServerTimeSec - Math.floor(Date.now() / 1000)) : 0;
     const clockOffset = Math.abs(skew) <= 300 ? Math.round(skew) : 0;
@@ -749,6 +751,7 @@
       beginBytes = await apiCall('BeginAuthSessionViaCredentials', encodeBeginReq(beginReq(freshKey.key)), false, signal);
     }
     const begin = validateBeginResp(decodeBeginResp(beginBytes));
+    phase('会话');
 
     const steamid = begin.steamid;
     const clientId = begin.client_id;
@@ -871,6 +874,7 @@
       session.waitRemoteConfirm = true;
       log('等待你在 Steam 手机 App 上确认登录…');
     }
+    phase('令牌');
     // types 为空 / 仅含 None(1) / MachineToken(6)：无需任何验证码，直接轮询
 
     // 内层默认 45 秒（手机确认 90 秒），但外层 authWithTimeout 最多只有整个切换预算：
@@ -878,7 +882,9 @@
     const deadlineMs = Number(opts.deadline) || 0;
     const pollBudget = deadlineMs ? Math.max(1500, deadlineMs - Date.now() - 1200) : 0;
     const tokens = await pollForTokens(session, pollBudget, signal);
+    phase('轮询');
     const done = await finishWithTokens(session, tokens, signal);
+    phase('换取');
     if (usedTotpStep != null) done.totpStep = usedTotpStep;
     done.clockOffset = clockOffset;
     done.pollStats = tokens.pollStats || null;   // 后台日志用：轮询次数 / 命中耗时 / 是否被限流
@@ -1101,6 +1107,276 @@
     return await finishWithTokens(session, tokens, signal);
   }
 
+  // ---------- 手机端登录与 ITwoFactorService（通过 Steam 登录添加/迁移令牌） ----------
+  // 令牌管理接口要求 MobileApp 平台（platform_type=3 / website_id='Mobile'）签出的 access_token；
+  // 网页端 WebBrowser 登录拿到的 refresh_token 只用于换 cookie，不能用于这里。
+  const TWO_FACTOR_BASE = 'https://api.steampowered.com/ITwoFactorService';
+  const MOBILE_DEVICE_NAME = 'Steam Account Switcher';
+
+  function serverNowSec(clockOffset) {
+    return Math.floor(Date.now() / 1000) + Number(clockOffset || 0);
+  }
+
+  async function tfCall(method, bodyBytes, accessToken, signal) {
+    throwIfAborted(signal);
+    const b64 = bytesToB64(bodyBytes);
+    let url = TWO_FACTOR_BASE + '/' + method + '/v1/';
+    if (accessToken) url += '?access_token=' + encodeURIComponent(accessToken);
+    let res;
+    try {
+      const form = new FormData();
+      form.append('input_protobuf_encoded', b64);
+      res = await fetch(url, { method: 'POST', body: form, headers: { 'Accept': 'application/json, text/plain, */*' }, signal });
+    } catch (e) {
+      if (signal && signal.aborted) throw abortedErr(signal);
+      throw steamError(method, null, '请求失败：' + (e && e.message ? e.message : e));
+    }
+    recordServerTime(res);
+    const eresult = res.headers.get('x-eresult');
+    const errMsg = res.headers.get('x-error_message') || '';
+    if (eresult && eresult !== '1') {
+      const err = steamError(method, res, 'error ' + eresult + (errMsg ? ': ' + errMsg : ''));
+      err.eresult = Number(eresult);
+      throw err;
+    }
+    if (!res.ok) {
+      let hint = '';
+      try {
+        const t = await res.text();
+        hint = t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+      } catch (e) { /* ignore */ }
+      const err = steamError(method, res, 'HTTP ' + res.status + (errMsg ? ': ' + errMsg : '') + (hint ? ' | ' + hint : ''));
+      err.httpStatus = res.status;
+      throw err;
+    }
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.length && buf[0] === 0x3c) {
+      throw steamError(method, res, '返回的不是 protobuf 正文');
+    }
+    return buf;
+  }
+
+  function encodeAddAuthReq(d) {
+    let b = zero();
+    if (d.steamid != null) b = concat(b, fixed64Field(1, d.steamid));
+    if (d.authenticator_time != null) b = concat(b, varintField(2, d.authenticator_time));
+    if (d.authenticator_type != null) b = concat(b, varintField(4, d.authenticator_type));
+    if (d.device_identifier) b = concat(b, strField(5, d.device_identifier));
+    if (d.sms_phone_id) b = concat(b, strField(6, d.sms_phone_id));
+    if (d.version != null) b = concat(b, varintField(8, d.version));
+    return b;
+  }
+  function encodeFinalizeAuthReq(d) {
+    let b = zero();
+    if (d.steamid != null) b = concat(b, fixed64Field(1, d.steamid));
+    if (d.authenticator_code) b = concat(b, strField(2, d.authenticator_code));
+    if (d.authenticator_time != null) b = concat(b, varintField(3, d.authenticator_time));
+    if (d.activation_code) b = concat(b, strField(4, d.activation_code));
+    if (d.validate_sms_code != null) b = concat(b, varintField(6, d.validate_sms_code ? 1 : 0));
+    return b;
+  }
+  function encodeRemoveContinueReq(d) {
+    let b = zero();
+    if (d.sms_code) b = concat(b, strField(1, d.sms_code));
+    if (d.generate_new_token != null) b = concat(b, varintField(2, d.generate_new_token ? 1 : 0));
+    if (d.version != null) b = concat(b, varintField(3, d.version));
+    return b;
+  }
+  function decodeAddAuthResp(bytes) {
+    const f = decodeMessage(bytes);
+    return {
+      sharedSecret: bytesToB64(bytesOf(f, 1)),
+      serialNumber: String(intOf(f, 2) || 0n),
+      revocationCode: strOf(f, 3),
+      uri: strOf(f, 4),
+      serverTime: Number(intOf(f, 5) || 0n),
+      accountName: strOf(f, 6),
+      tokenGid: strOf(f, 7),
+      identitySecret: bytesToB64(bytesOf(f, 8)),
+      secret1: bytesToB64(bytesOf(f, 9)),
+      status: Number(intOf(f, 10) || 0n),
+      phoneNumberHint: strOf(f, 11),
+      confirmType: Number(intOf(f, 12) || 0n)
+    };
+  }
+
+  // MobileApp 平台登录：只取 access_token 用于 ITwoFactorService，不换网页 cookie、不改当前浏览器登录态。
+  async function mobileLogin(opts) {
+    const username = opts.username || '';
+    const password = opts.password || '';
+    const sharedSecret = opts.sharedSecret || '';
+    const signal = opts.signal || null;
+    const log = (m) => { try { opts.onProgress && opts.onProgress(m); } catch (e) {} };
+    throwIfAborted(signal);
+    const firstKey = await rsaKeyFor(username, signal);
+    const skew = lastServerTimeSec ? (lastServerTimeSec - Math.floor(Date.now() / 1000)) : 0;
+    const clockOffset = Math.abs(skew) <= 300 ? Math.round(skew) : 0;
+    const beginReq = (key) => ({
+      device_friendly_name: MOBILE_DEVICE_NAME,
+      account_name: username,
+      encrypted_password: rsaEncrypt(password, key.publickey_mod, key.publickey_exp),
+      encryption_timestamp: key.timestamp,
+      remember_login: false,
+      platform_type: 3, // MobileApp
+      persistence: 1,
+      website_id: 'Mobile',
+      device_details: { device_friendly_name: MOBILE_DEVICE_NAME, platform_type: 3, os_type: -500, gaming_device_type: 528 }
+    });
+    let beginBytes;
+    try {
+      beginBytes = await apiCall('BeginAuthSessionViaCredentials', encodeBeginReq(beginReq(firstKey.key)), false, signal);
+    } catch (e) {
+      if (!firstKey.cached || isAbort(e) || !keyRejected(e)) throw e;
+      forgetRsaKey(username);
+      const freshKey = await rsaKeyFor(username, signal);
+      beginBytes = await apiCall('BeginAuthSessionViaCredentials', encodeBeginReq(beginReq(freshKey.key)), false, signal);
+    }
+    const begin = validateBeginResp(decodeBeginResp(beginBytes));
+    const steamid = begin.steamid;
+    const clientId = begin.client_id;
+    const session = {
+      username,
+      clientId: String(clientId),
+      requestId: bytesToB64(begin.request_id),
+      steamid: String(steamid || ''),
+      interval: Math.min(10, Math.max(1, Math.round(begin.interval || 5))),
+      clockOffset,
+      startedAt: Date.now(),
+      waitRemoteConfirm: false
+    };
+    try { opts.onSession && opts.onSession({ username: username, steamid: String(steamid || '') }); } catch (e) {}
+    const types = (begin.allowed_confirmations || []).map((c) => Number(c.confirmation_type));
+    const emailHint = ((begin.allowed_confirmations || []).find((c) => Number(c.confirmation_type) === 2) || {}).associated_message || '';
+    if (types.includes(3) && sharedSecret) {
+      try {
+        log('提交令牌码…');
+        const code = await totp(sharedSecret, clockOffset);
+        await apiCall('UpdateAuthSessionWithSteamGuardCode', encodeGuardReq({ client_id: clientId, steamid: steamid, code, code_type: 3 }), false, signal);
+      } catch (e) {
+        if (isAbort(e)) throw e;
+        return { ok: false, needCode: true, codeType: 3, session, hint: tr('hintMobileCodeManual') };
+      }
+    } else if (types.includes(3)) {
+      return { ok: false, needCode: true, codeType: 3, session, hint: tr('hintMobileCodeManual') };
+    } else if (types.includes(2)) {
+      return { ok: false, needCode: true, codeType: 2, session, hint: tr('hintEmailCode', emailHint ? ' ' + emailHint + ' ' : '') };
+    } else if (types.includes(4) || types.includes(5)) {
+      session.waitRemoteConfirm = true;
+      log('等待手机确认…');
+    }
+    const tokens = await pollForTokens(session, opts.pollBudgetMs || 0, signal);
+    return tokenLoginResult(session, tokens);
+  }
+
+  function tokenLoginResult(session, tokens) {
+    const accessToken = String((tokens && tokens.access_token) || '');
+    if (!accessToken) throw new Error(tr('linkNoAccessToken'));
+    return {
+      ok: true, accessToken,
+      refreshToken: String((tokens && tokens.refresh_token) || ''),
+      steamid: String(session.steamid || ''),
+      accountName: (tokens && tokens.account_name) || session.username,
+      clockOffset: session.clockOffset
+    };
+  }
+
+  async function submitMobileCode(session, code, codeType, signal) {
+    if (!session || !session.clientId || !session.requestId) throw new Error(tr('codeSessionInvalid'));
+    throwIfAborted(signal);
+    const ct = Number(codeType || 3);
+    const raw = String(code || '').replace(/[\s-]/g, '');
+    const clean = ct === 3 ? raw.toUpperCase() : raw;
+    if (!clean) throw new Error(tr('enterCode'));
+    try {
+      await apiCall('UpdateAuthSessionWithSteamGuardCode', encodeGuardReq({
+        client_id: BigInt(session.clientId), steamid: BigInt(session.steamid), code: clean, code_type: ct
+      }), false, signal);
+    } catch (e) {
+      // 29 = DuplicateRequest：同一个码已被接受过，继续轮询即可
+      if (!/error 29\b/.test(String((e && e.message) || ''))) throw e;
+    }
+    const tokens = await pollForTokens(session, 20000, signal);
+    return tokenLoginResult(session, tokens);
+  }
+
+  async function addAuthenticator(steamid, accessToken, deviceId, clockOffset, signal) {
+    const body = encodeAddAuthReq({
+      steamid: String(steamid), authenticator_time: serverNowSec(clockOffset),
+      authenticator_type: 1, device_identifier: deviceId, sms_phone_id: '1', version: 2
+    });
+    const resp = decodeAddAuthResp(await tfCall('AddAuthenticator', body, accessToken, signal));
+    resp.steamid = String(steamid);
+    return resp;
+  }
+
+  function windowWaitSeconds(lastSubmitTime, now) {
+    if (Math.floor(now / 30) > Math.floor(lastSubmitTime / 30)) return 0;
+    const windowEnd = (Math.floor(lastSubmitTime / 30) + 1) * 30;
+    const wait = windowEnd - now + 1;
+    return wait > 0 ? wait : 1;
+  }
+
+  // 激活：Steam 要求连续几个不同 30 秒窗口的令牌码；88 / want_more 表示换下一个窗口重试。
+  async function finalizeAddAuthenticator(steamid, accessToken, sharedSecret, activationCode, validateSmsCode, clockOffset, opts, signal) {
+    const maxTries = Math.max(1, Math.min(10, Number((opts && opts.maxTries) || 5)));
+    let lastSubmit = 0;
+    for (let attempt = 0; attempt < maxTries; attempt++) {
+      if (lastSubmit) {
+        const wait = windowWaitSeconds(lastSubmit, serverNowSec(clockOffset));
+        if (wait > 0) await abortableSleep(wait * 1000, signal);
+      }
+      throwIfAborted(signal);
+      const time = serverNowSec(clockOffset);
+      lastSubmit = time;
+      const code = await totp(sharedSecret, clockOffset);
+      const body = encodeFinalizeAuthReq({
+        steamid: String(steamid), authenticator_code: code, authenticator_time: time,
+        activation_code: String(activationCode || ''), validate_sms_code: !!validateSmsCode
+      });
+      let bytes;
+      try {
+        bytes = await tfCall('FinalizeAddAuthenticator', body, accessToken, signal);
+      } catch (e) {
+        if (e && e.eresult === 89) return { ok: false, status: 89, reason: 'bad_code', tries: attempt + 1 };
+        throw e;
+      }
+      const f = decodeMessage(bytes);
+      const successField = get1(f, 1);
+      const success = successField === undefined ? null : !!intOf(f, 1);
+      const wantMore = !!intOf(f, 2);
+      const status = Number(intOf(f, 4) || 0n);
+      if (status === 89) return { ok: false, status, reason: 'bad_code', tries: attempt + 1 };
+      const explicitFailure = success === false || wantMore || status === 88;
+      if (!explicitFailure) return { ok: true, status, wantMore, tries: attempt + 1 };
+      if (attempt + 1 >= maxTries) return { ok: false, status, wantMore, reason: 'exhausted', tries: attempt + 1 };
+    }
+    return { ok: false, reason: 'exhausted', tries: maxTries };
+  }
+
+  // 迁移已有令牌：先发挑战（Steam 把验证码发到邮箱），再带验证码换回已激活的新令牌。
+  async function removeAuthenticatorStart(accessToken, signal) {
+    const bytes = await tfCall('RemoveAuthenticatorViaChallengeStart', zero(), accessToken, signal);
+    const f = decodeMessage(bytes);
+    const v = get1(f, 1);
+    return { ok: v === undefined ? true : !!intOf(f, 1) };
+  }
+
+  async function removeAuthenticatorContinue(accessToken, code, signal) {
+    const body = encodeRemoveContinueReq({ sms_code: String(code || '').trim(), generate_new_token: true, version: 2 });
+    const bytes = await tfCall('RemoveAuthenticatorViaChallengeContinue', body, accessToken, signal);
+    const f = decodeMessage(bytes);
+    const replacement = bytesOf(f, 2);
+    if (!replacement.length) {
+      const v = get1(f, 1);
+      const explicitFail = v !== undefined && !intOf(f, 1);
+      return { ok: false, reason: explicitFail ? 'bad_code' : 'no_token' };
+    }
+    const resp = decodeAddAuthResp(replacement);
+    if (!resp.sharedSecret) return { ok: false, reason: 'no_secret' };
+    resp.status = 1;
+    return { ok: true, response: resp };
+  }
+
   // 只用 refresh_token 重新换一套网页 cookie（不重发密码、不新增设备）
   async function renewViaRefreshToken(refreshToken, steamid, signal) {
     const sessionId = randomSessionId();
@@ -1125,6 +1401,9 @@
     webLogin, submitGuardCode, totp, jwtExp, renewViaRefreshToken, finalizeLogin, validateBeginResp, mintCookies, pollForTokens,
     nextUsableTotpStep, totpStepAt, totpPlan, totpRetryDefer,
     decodeRsaResp, decodeBeginResp, decodePollResp, machineIdFor, hexToBytes,
-    rsaKeyFor, forgetRsaKey, prefetchRsaKey
+    rsaKeyFor, forgetRsaKey, prefetchRsaKey,
+    mobileLogin, submitMobileCode, addAuthenticator, finalizeAddAuthenticator,
+    removeAuthenticatorStart, removeAuthenticatorContinue, tfCall, serverNowSec, windowWaitSeconds,
+    encodeAddAuthReq, encodeFinalizeAuthReq, encodeRemoveContinueReq, decodeAddAuthResp
   };
 })(typeof self !== 'undefined' ? self : globalThis);

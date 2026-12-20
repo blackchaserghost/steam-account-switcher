@@ -469,6 +469,155 @@ async function uploadFiles(files) {
   msg(parts.join(semiSep()) || tr('noImportableTokens'), bad.length ? 'err' : 'ok');
 }
 
+// ---------- 通过 Steam 登录添加令牌 ----------
+let linkStage = 'idle';
+let linkBusy = false;
+
+function linkMsg(text, type) {
+  const m = $('#linkMsg');
+  if (!m) return;
+  m.textContent = text || '';
+  m.className = 'msg ' + (type || '');
+}
+function setLinkResult(text) {
+  const el = $('#linkResult');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('hidden', !text);
+}
+function linkApplyUi() {
+  const active = linkStage === 'code' || linkStage === 'finalize' || linkStage === 'migrateCode';
+  const busy = linkBusy;
+  const stageBox = $('#linkStage');
+  const cancel = $('#linkCancelBtn');
+  if (stageBox) stageBox.classList.toggle('hidden', !active);
+  if (cancel) cancel.disabled = busy;
+  const user = $('#linkUser');
+  const pwd = $('#linkPassword');
+  const start = $('#linkStartBtn');
+  const submit = $('#linkSubmitBtn');
+  if (start) start.disabled = busy || active || !user || !user.value.trim() || !pwd || !pwd.value;
+  if (submit) submit.disabled = busy;
+  if (user) user.disabled = busy || active;
+  if (pwd) pwd.disabled = busy || active;
+}
+function linkSetStage(stage, hint) {
+  linkStage = stage || 'idle';
+  const hintEl = $('#linkHint');
+  if (hintEl) hintEl.textContent = hint || '';
+  linkApplyUi();
+}
+function handleLinkResp(resp) {
+  if (!resp || !resp.ok) {
+    const keep = resp && resp.stage === linkStage && (linkStage === 'code' || linkStage === 'finalize' || linkStage === 'migrateCode');
+    if (!keep) linkSetStage('idle', '');
+    if (resp && resp.stage === 'done' && resp.revocationCode) setLinkResult(tr('linkRevocationCode', resp.revocationCode));
+    linkMsg((resp && resp.msg) || tr('linkLoginFailed'), 'err');
+    linkApplyUi();
+    return;
+  }
+  if (resp.stage === 'done') {
+    linkSetStage('idle', '');
+    setLinkResult(resp.revocationCode ? tr('linkRevocationCode', resp.revocationCode) : '');
+    const codeEl = $('#linkCode');
+    if (codeEl) codeEl.value = '';
+    const pwdEl = $('#linkPassword');
+    if (pwdEl) pwdEl.value = '';
+    linkMsg(tr('linkDone'), 'ok');
+    load().then(() => linkApplyUi()).catch(() => {});
+    return;
+  }
+  if (resp.stage === 'code' || resp.stage === 'finalize' || resp.stage === 'migrateCode') {
+    const codeEl = $('#linkCode');
+    if (codeEl) { codeEl.value = ''; codeEl.focus(); }
+    linkSetStage(resp.stage, resp.hint || '');
+    linkMsg('', '');
+    linkApplyUi();
+    return;
+  }
+  linkSetStage('idle', '');
+  linkApplyUi();
+}
+async function linkStart() {
+  if (linkBusy) return;
+  const userEl = $('#linkUser');
+  const username = userEl ? userEl.value.trim() : '';
+  if (!username) { linkMsg(tr('linkNeedUsername'), 'err'); return; }
+  const pwdEl = $('#linkPassword');
+  if (!pwdEl || !pwdEl.value) { linkMsg(tr('linkNeedPassword'), 'err'); return; }
+  linkMsg(tr('linkWorking'), '');
+  setLinkResult('');
+  linkBusy = true;
+  linkApplyUi();
+  try {
+    const resp = await send({ type: 'TOKEN_LINK_START', username, password: pwdEl.value });
+    linkBusy = false;
+    handleLinkResp(resp || { ok: false, msg: tr('linkLoginFailed') });
+  } catch (e) {
+    linkBusy = false;
+    linkApplyUi();
+    linkMsg((e && e.message) || tr('linkLoginFailed'), 'err');
+  }
+}
+async function linkSubmit() {
+  if (linkBusy) return;
+  const codeEl = $('#linkCode');
+  const code = codeEl ? codeEl.value.trim() : '';
+  if (!code) { linkMsg(tr('linkNeedCode'), 'err'); return; }
+  const type = linkStage === 'code' ? 'TOKEN_LINK_CODE'
+    : linkStage === 'finalize' ? 'TOKEN_LINK_FINALIZE'
+      : linkStage === 'migrateCode' ? 'TOKEN_LINK_MIGRATE_CONTINUE' : '';
+  if (!type) return;
+  linkMsg(tr('linkWorking'), '');
+  linkBusy = true;
+  linkApplyUi();
+  try {
+    const resp = await send({ type, code });
+    linkBusy = false;
+    handleLinkResp(resp || { ok: false, msg: tr('linkLoginFailed') });
+  } catch (e) {
+    linkBusy = false;
+    linkApplyUi();
+    linkMsg((e && e.message) || tr('linkLoginFailed'), 'err');
+  }
+}
+function openLinkModal() {
+  const m = $('#linkModal');
+  if (!m) return;
+  m.classList.remove('hidden');
+  linkResume().then(() => {
+    const userEl = $('#linkUser');
+    if (linkStage === 'idle' && userEl) userEl.focus();
+  });
+}
+function closeLinkModal() {
+  const m = $('#linkModal');
+  if (m) m.classList.add('hidden');
+}
+async function linkCancel() {
+  if (linkBusy) return;
+  linkSetStage('idle', '');
+  setLinkResult('');
+  linkMsg('', '');
+  closeLinkModal();
+  await send({ type: 'TOKEN_LINK_CANCEL' }).catch(() => {});
+}
+async function linkResume() {
+  try {
+    const st = await send({ type: 'TOKEN_LINK_STATUS' });
+    if (st && st.ok && st.active && (st.username || st.name)) {
+      const userEl = $('#linkUser');
+      const username = st.username || st.name;
+      if (userEl && !userEl.value.trim()) userEl.value = username;
+      if (st.stage === 'code' || st.stage === 'finalize' || st.stage === 'migrateCode') {
+        linkSetStage(st.stage, st.hint || '');
+        linkMsg('', '');
+      }
+    }
+  } catch (e) { /* ignore */ }
+  linkApplyUi();
+}
+
 // ---------- 诊断日志 ----------
 function fmtTs(ms) {
   const d = new Date(Number(ms) || 0);
@@ -521,4 +670,16 @@ window.addEventListener('beforeunload', (e) => {
   e.returnValue = '';
 });
 
-load().catch((e) => msg(tr('loadFailedWith', e.message), 'err'));
+if ($('#linkOpenBtn')) $('#linkOpenBtn').onclick = () => openLinkModal();
+if ($('#linkModalClose')) $('#linkModalClose').onclick = () => closeLinkModal();
+if ($('#linkModal')) $('#linkModal').addEventListener('click', (e) => { if (e.target === $('#linkModal')) closeLinkModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLinkModal(); });
+if ($('#linkStartBtn')) $('#linkStartBtn').onclick = () => linkStart();
+if ($('#linkSubmitBtn')) $('#linkSubmitBtn').onclick = () => linkSubmit();
+if ($('#linkCancelBtn')) $('#linkCancelBtn').onclick = () => linkCancel();
+if ($('#linkUser')) $('#linkUser').addEventListener('input', () => linkApplyUi());
+if ($('#linkPassword')) $('#linkPassword').addEventListener('input', () => linkApplyUi());
+if ($('#linkPassword')) $('#linkPassword').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); linkStart(); } });
+if ($('#linkCode')) $('#linkCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); linkSubmit(); } });
+
+load().then(() => linkResume()).catch((e) => msg(tr('loadFailedWith', e.message), 'err'));

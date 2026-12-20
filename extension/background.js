@@ -1582,6 +1582,109 @@ async function clearPendingCode() {
   await chrome.storage.local.remove('pendingCode');
 }
 
+// ---------- 通过 Steam 登录添加/迁移令牌的会话 ----------
+// 手机端登录只换访问令牌（access_token），不写网页 cookie，不动当前浏览器登录态。
+// 会话存 storage，Service Worker 休眠或设置页刷新后仍能继续；pending 阶段的密钥只暂存到激活完成或取消。
+const TOKEN_LINK_TTL_MS = 15 * 60 * 1000;
+async function getTokenLink() {
+  const st = await chrome.storage.local.get(['tokenLink']);
+  const s = st && st.tokenLink;
+  if (!s || !s.name) return null;
+  if (Date.now() - Number(s.at || 0) > TOKEN_LINK_TTL_MS) {
+    await chrome.storage.local.remove('tokenLink');
+    return null;
+  }
+  return s;
+}
+async function setTokenLink(state) {
+  const next = Object.assign({}, state, { at: Date.now() });
+  await chrome.storage.local.set({ tokenLink: next });
+  return next;
+}
+async function clearTokenLink() {
+  await chrome.storage.local.remove('tokenLink');
+}
+function tokenLinkError(e) {
+  const er = e && e.eresult;
+  if (er === 73) return new Error(tr('linkAccountLocked'));
+  if (er === 84) return new Error(tr('linkRateLimited'));
+  if (er === 29) return new Error(tr('linkAuthenticatorExists'));
+  return e;
+}
+async function tokenLinkEnterMigrate(state) {
+  await authWithTimeout(20000, (signal) => self.SteamAuth.removeAuthenticatorStart(state.accessToken, signal));
+  const hint = tr('linkMigrateSent');
+  await setTokenLink(Object.assign({}, state, { stage: 'migrateCode', hint, pending: null }));
+  return { ok: true, stage: 'migrateCode', hint };
+}
+async function tokenLinkAdd(state) {
+  if (!state.steamid || !state.accessToken) throw new Error(tr('linkSessionExpired'));
+  const deviceId = await self.SteamCrypto.deviceId(String(state.steamid)).catch(() => 'android:' + state.steamid);
+  let resp;
+  try {
+    resp = await authWithTimeout(30000, (signal) => self.SteamAuth.addAuthenticator(String(state.steamid), state.accessToken, deviceId, state.clockOffset || 0, signal));
+  } catch (e) {
+    if (e && e.eresult === 29) return await tokenLinkEnterMigrate(state);
+    throw tokenLinkError(e);
+  }
+  if (resp.status === 29) return await tokenLinkEnterMigrate(state);
+  if (resp.status === 2) {
+    await clearTokenLink();
+    return { ok: false, stage: 'phone', msg: tr('linkNeedPhone') };
+  }
+  if (resp.status !== 1 || !resp.sharedSecret) {
+    await clearTokenLink();
+    return { ok: false, msg: tr('linkAddFailed', resp.status || 0) };
+  }
+  const phoneHint = resp.phoneNumberHint || '';
+  const hint = resp.confirmType === 3 ? tr('linkEmailSent') : tr('linkSmsSent', phoneHint);
+  await setTokenLink(Object.assign({}, state, {
+    stage: 'finalize', steamid: String(state.steamid), deviceId,
+    confirmType: resp.confirmType, phoneHint, hint,
+    pending: {
+      sharedSecret: resp.sharedSecret, serialNumber: resp.serialNumber, revocationCode: resp.revocationCode,
+      uri: resp.uri, serverTime: resp.serverTime, accountName: resp.accountName, tokenGid: resp.tokenGid,
+      identitySecret: resp.identitySecret, secret1: resp.secret1, deviceId
+    }
+  }));
+  return { ok: true, stage: 'finalize', confirmType: resp.confirmType, phoneHint, hint };
+}
+async function tokenLinkSave(state, resp) {
+  const { accounts } = await getState();
+  const steamid = String(state.steamid || resp.steamid || '');
+  const username = String(state.username || state.name || '').trim();
+  let idx = accounts.findIndex((a) => accountNameFor(a) === username || loginNameFor(a) === username);
+  if (idx < 0 && steamid) idx = accounts.findIndex((a) => String(a.steamId64 || '') === steamid);
+  const acc = idx >= 0 ? Object.assign({}, accounts[idx]) : { name: username, loginName: username, steamId64: steamid };
+  const loginName = String(resp.accountName || acc.loginName || username).trim();
+  const deviceId = state.deviceId || resp.deviceId || '';
+  const maFile = {
+    shared_secret: resp.sharedSecret || '',
+    serial_number: String(resp.serialNumber || ''),
+    revocation_code: resp.revocationCode || '',
+    uri: resp.uri || '',
+    server_time: Number(resp.serverTime || 0),
+    account_name: loginName,
+    token_gid: resp.tokenGid || '',
+    identity_secret: resp.identitySecret || '',
+    secret_1: resp.secret1 || '',
+    device_id: deviceId,
+    fully_enrolled: true,
+    steam_id: steamid
+  };
+  acc.maFile = maFile;
+  acc.sharedSecret = maFile.shared_secret;
+  acc.identitySecret = maFile.identity_secret;
+  if (loginName) acc.loginName = loginName;
+  if (steamid) acc.steamId64 = steamid;
+  if (state.password) acc.password = state.password;
+  delete acc.totpRejectedAt;
+  if (idx >= 0) accounts[idx] = acc; else accounts.push(acc);
+  await chrome.storage.local.set({ accounts });
+  await clearTokenLink();
+  return { steamid, loginName, revocationCode: maFile.revocation_code };
+}
+
 // ---------- 切换校验回显（切换先把结论放后台跑，这里把真实校验结果回传弹窗）----------
 // switchCheck = { name, switchedAt, at, state: 'ok'|'invalid'|'unknown', msg, reloaded }
 // reloaded: 这次切换到底有没有真的刷新 Steam 页面（设置关掉时为 false → 确认前要强制刷一次）
@@ -1627,20 +1730,28 @@ function markSwitchReloaded(name, reloadedPromise) {
 // 缓存重放：sessions 里存着本账户、令牌未过期的登录 cookie 时，直接写回 jar，不发任何网络请求。
 // 这是整条切换链上最快的一条路（通常 200~500ms），也是 1.0.5 时代的「秒切」。
 // 写回后必须逐域核对身份：被 Chrome 拒收、被别的同域 cookie 覆盖时一律判失败并退回续期。
-async function cachedSessionFresh(sess, want) {
+// 缓存重放被挡住的原因（空串 = 可以重放）。诊断日志用它分清「没有缓存 / 已撤销 / 五域不全 / 令牌过期」。
+function replayBlockReason(sess, want, force) {
+  if (force) return '强制切换';
+  if (!sess) return '无会话缓存';
+  if (!want) return '缺少 SteamID';
   // 用户手动在 Steam 页面上退出时，本地令牌的过期时间还在，但 Steam 侧那条会话已经被注销。
   // 这种会话只有服务端知道已经死了：重放它只会得到「弹窗报成功、页面还是未登录」。
-  if (Number((sess && sess.revokedAt) || 0) > 0) return false;
+  if (Number((sess && sess.revokedAt) || 0) > 0) return '会话已撤销';
   const cookies = (sess && sess.cookies) || [];
   const now = nowSec();
   const sls = cookies.filter(function (c) { return c && c.name === 'steamLoginSecure' && authCookieSid(c) === want; });
-  if (!sls.length) return false;
+  if (!sls.length) return '缓存缺少 steamLoginSecure';
   // 五域不齐或某域身份不符的缓存不算可用：重放只会得到残缺登录态，改走续期补齐。
-  if (!auditFromCaptured(cookies, want).hardOk) return false;
-  return sls.some(function (c) {
+  if (!auditFromCaptured(cookies, want).hardOk) return '五域不全';
+  const fresh = sls.some(function (c) {
     const exp = steamLoginTokenExp(c.value);
     return typeof exp !== 'number' || exp > now + 300;   // 留 5 分钟余量
   });
+  return fresh ? '' : '令牌已过期';
+}
+async function cachedSessionFresh(sess, want) {
+  return replayBlockReason(sess, want, false) === '';
 }
 
 async function replayCachedSession(sess, want, mark, preListedJar) {
@@ -1791,6 +1902,10 @@ async function silentSwitchViaContentScript(name, acc, force) {
     await warn('缓存重放没有成功，改走续期：' + replay.msg +
       (ph.length ? '（相位 ' + ph.join(' / ') + '）' : ''));
   }
+  if (cached && sidWant) {
+    const whyReplay = replayBlockReason(cached, sidWant, force);
+    if (whyReplay) warn('切换 ' + name + ' 未走缓存重放：' + whyReplay);
+  }
 
   // 3) 再用 refresh_token 重新领取一套登录态（一次网络往返、不重发密码、不产生新设备）
   // refreshNote 记录「为什么没走成这条路」：以前这里是静默 catch，出问题时界面上只看到
@@ -1812,7 +1927,8 @@ async function silentSwitchViaContentScript(name, acc, force) {
     {
       // 续期会写 cookie：先拍照。旧代码在这个分支上失败时什么都不回滚，jar 被一次次部分覆盖，
       // 于是从「能切」一路退化到「只抓到 2 条」（2026-11-19 02:25-02:28 的日志就是递减的）。
-      const snapRenew = await listAuthCookies();
+      // 探测阶段已经整读过 jar：那份清单可直接当快照用，省一次整读。
+      const snapRenew = (Array.isArray(probedJar) && probedJar.length) ? probedJar : await listAuthCookies();
       // 换取网页 cookie 现在走 steamcommunity 页面上下文（Origin/Referer 由浏览器按页面来源填）。
       // 页面里的请求会带上 jar 现有 cookie，所以先清干净：jar 里留着别的账户时 Steam 会判身份不符。
       // 事务开在清空之前：顺序反了的话，两行之间被回收就是「jar 已空、无标记」，谁也补不回来
@@ -1933,6 +2049,7 @@ async function silentSwitchViaContentScript(name, acc, force) {
       // 等待令牌窗口也要算进这 10 秒预算：装不下就必须让位给手输，而不是等满后被掐断
       deadline: switchDeadline,
       skipAutoTotp,
+      onPhase: (label) => mark(label),
       onSession: (s) => { const v = String((s && s.steamid) || '').trim(); if (v) beginSid = v; },
       signal
     }));
@@ -2794,6 +2911,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       await withCookieLock(async () => {
         await clearCookieTx();      // 残留的写事务标记要撤掉，否则下次启动会按缓存补写
         await clearPendingCode();   // 待输码会话一并清掉
+        await clearTokenLink();     // 登录添加令牌的临时会话与密钥
         await chrome.storage.local.set({
           accounts: [], sessions: {}, activeAccount: '', profileCache: {}, clockOffset: null,
           settings: Object.assign({}, DEFAULT_SETTINGS)
@@ -2848,6 +2966,119 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       const acMf = (await getState()).accounts.find((a) => accountNameFor(a) === msg.name);
       const mf = acMf && acMf.maFile;
       sendResponse(mf && typeof mf === 'object' ? { ok: true, maFile: mf } : { ok: false, msg: tr('noSavedMaFile') });
+    } else if (msg.type === 'TOKEN_LINK_START') {
+      if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
+      const username = String(msg.username || msg.name || '').trim();
+      if (!username) return sendResponse({ ok: false, msg: tr('linkNeedUsername') });
+      const password = typeof msg.password === 'string' ? msg.password : '';
+      if (!password) return sendResponse({ ok: false, msg: tr('linkNeedPassword') });
+      const { accounts } = await getState();
+      const acc = accounts.find((a) => accountNameFor(a) === username || loginNameFor(a) === username);
+      const name = username;
+      await clearTokenLink();
+      let resp;
+      try {
+        resp = await authWithTimeout(120000, (signal) => self.SteamAuth.mobileLogin({
+          username, password, sharedSecret: String((acc && acc.sharedSecret) || '').trim(), signal
+        }));
+      } catch (e) {
+        return sendResponse({ ok: false, msg: (e && e.message) || tr('linkLoginFailed') });
+      }
+      if (!resp.ok && resp.needCode) {
+        const hint = resp.hint || '';
+        await setTokenLink({ name, username, password, stage: 'code', codeType: resp.codeType || 3, hint, session: resp.session });
+        return sendResponse({ ok: true, stage: 'code', codeType: resp.codeType || 3, hint });
+      }
+      if (!resp.ok) return sendResponse({ ok: false, msg: resp.msg || tr('linkLoginFailed') });
+      const state = { name, username, password, stage: 'add', steamid: String(resp.steamid || (acc && acc.steamId64) || ''), accessToken: resp.accessToken || '', clockOffset: resp.clockOffset || 0, loginName: String(resp.accountName || (acc && acc.loginName) || username) };
+      if (!state.steamid) return sendResponse({ ok: false, msg: tr('linkMissingSteamId') });
+      await setTokenLink(state);
+      try {
+        sendResponse(await tokenLinkAdd(state));
+      } catch (e) {
+        await clearTokenLink();
+        sendResponse({ ok: false, msg: (e && e.message) || tr('linkLoginFailed') });
+      }
+    } else if (msg.type === 'TOKEN_LINK_CODE') {
+      if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
+      const state = await getTokenLink();
+      if (!state || state.stage !== 'code' || !state.session) return sendResponse({ ok: false, msg: tr('linkSessionExpired') });
+      const code = String(msg.code || '').trim();
+      if (!code) return sendResponse({ ok: false, stage: 'code', msg: tr('linkNeedCode') });
+      let resp;
+      try {
+        resp = await authWithTimeout(70000, (signal) => self.SteamAuth.submitMobileCode(state.session, code, state.codeType || 3, signal));
+      } catch (e) {
+        return sendResponse({ ok: false, stage: 'code', msg: (e && e.message) || tr('linkLoginFailed') });
+      }
+      if (!resp.ok) return sendResponse({ ok: false, stage: 'code', msg: resp.msg || tr('linkLoginFailed') });
+      const next = { name: state.name, username: state.username || state.name, password: state.password || '', stage: 'add', steamid: String(resp.steamid || state.steamid || ''), accessToken: resp.accessToken || '', clockOffset: resp.clockOffset || state.clockOffset || 0 };
+      await setTokenLink(next);
+      try {
+        sendResponse(await tokenLinkAdd(next));
+      } catch (e) {
+        await clearTokenLink();
+        sendResponse({ ok: false, msg: (e && e.message) || tr('linkLoginFailed') });
+      }
+    } else if (msg.type === 'TOKEN_LINK_FINALIZE') {
+      if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
+      const state = await getTokenLink();
+      if (!state || state.stage !== 'finalize' || !state.pending || !state.pending.sharedSecret) {
+        return sendResponse({ ok: false, msg: tr('linkSessionExpired') });
+      }
+      const code = String(msg.code || '').trim();
+      if (!code) return sendResponse({ ok: false, stage: 'finalize', msg: tr('linkNeedCode') });
+      const validateSms = Number(state.confirmType || 0) !== 3;
+      let fin;
+      try {
+        fin = await authWithTimeout(200000, (signal) => self.SteamAuth.finalizeAddAuthenticator(
+          String(state.steamid), state.accessToken, state.pending.sharedSecret, code, validateSms,
+          state.clockOffset || 0, { maxTries: 5 }, signal));
+      } catch (e) {
+        const msg = e && e.eresult === 89 ? tr('linkBadActivationCode') : ((e && e.message) || tr('linkFinalizeFailed'));
+        return sendResponse({ ok: false, stage: 'finalize', msg });
+      }
+      if (!fin.ok) {
+        return sendResponse({ ok: false, stage: 'finalize', msg: fin.reason === 'bad_code' ? tr('linkBadActivationCode') : tr('linkFinalizeFailed') });
+      }
+      try {
+        const saved = await tokenLinkSave(state, state.pending);
+        sendResponse({ ok: true, stage: 'done', revocationCode: saved.revocationCode, steamid: saved.steamid, loginName: saved.loginName });
+      } catch (e) {
+        sendResponse({ ok: false, stage: 'done', revocationCode: state.pending.revocationCode || '', msg: (e && e.message) || tr('linkAddFailed', 1) });
+      }
+    } else if (msg.type === 'TOKEN_LINK_MIGRATE_CONTINUE') {
+      if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
+      const state = await getTokenLink();
+      if (!state || state.stage !== 'migrateCode' || !state.accessToken) return sendResponse({ ok: false, msg: tr('linkSessionExpired') });
+      const code = String(msg.code || '').trim();
+      if (!code) return sendResponse({ ok: false, stage: 'migrateCode', msg: tr('linkNeedCode') });
+      let out;
+      try {
+        out = await authWithTimeout(40000, (signal) => self.SteamAuth.removeAuthenticatorContinue(state.accessToken, code, signal));
+      } catch (e) {
+        return sendResponse({ ok: false, stage: 'migrateCode', msg: (e && e.message) || tr('linkMigrateFailed') });
+      }
+      if (!out.ok) {
+        return sendResponse({ ok: false, stage: 'migrateCode', msg: out.reason === 'bad_code' ? tr('linkBadActivationCode') : tr('linkMigrateFailed') });
+      }
+      const resp = out.response;
+      resp.deviceId = await self.SteamCrypto.deviceId(String(state.steamid)).catch(() => 'android:' + state.steamid);
+      try {
+        const saved = await tokenLinkSave(state, resp);
+        sendResponse({ ok: true, stage: 'done', revocationCode: saved.revocationCode, steamid: saved.steamid, loginName: saved.loginName });
+      } catch (e) {
+        sendResponse({ ok: false, stage: 'done', revocationCode: resp.revocationCode || '', msg: (e && e.message) || tr('linkMigrateFailed') });
+      }
+    } else if (msg.type === 'TOKEN_LINK_CANCEL') {
+      if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
+      await clearTokenLink();
+      sendResponse({ ok: true });
+    } else if (msg.type === 'TOKEN_LINK_STATUS') {
+      if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
+      const state = await getTokenLink();
+      if (!state) return sendResponse({ ok: true, active: false });
+      sendResponse({ ok: true, active: true, name: state.name, stage: state.stage, codeType: state.codeType || 3, hint: state.hint || '', confirmType: state.confirmType || 0, phoneHint: state.phoneHint || '' });
     } else {
       sendResponse({ ok: false, msg: 'unknown message' });
     }

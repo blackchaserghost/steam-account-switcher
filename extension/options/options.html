@@ -22,6 +22,7 @@
         <button id="saveBtn" class="primary" type="button" data-i18n="saveSettings">保存设置</button>
         <span id="msg" class="msg" role="status" aria-live="polite"></span>
         <span id="dirty" class="dirty hidden" data-i18n="unsavedChanges">有未保存的修改</span>
+        <button id="linkOpenBtn" class="push-right" type="button" data-i18n="linkOpen">添加令牌</button>
       </div>
       <input type="file" id="fileInput" accept=".maFile" multiple style="display:none">
     </section>
@@ -41,6 +42,35 @@
       </div>
       <pre id="diagList" class="diag" aria-live="polite" data-i18n="diagInitial">点「刷新日志」查看。</pre>
     </section>
+
+    <div id="linkModal" class="modal hidden">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
+        <div class="modal-head">
+          <span id="linkModalTitle" data-i18n="linkHeading">添加令牌</span>
+          <button id="linkModalClose" type="button" aria-label="关闭" data-i18n-aria-label="close">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="hint" data-i18n="linkIntro">登录 Steam 为账户添加新令牌或替换原有令牌</p>
+          <div class="row">
+            <input id="linkUser" type="text" autocomplete="off" data-i18n-placeholder="linkAccountAria" placeholder="账户" data-i18n-aria-label="linkAccountAria" aria-label="账户">
+            <input id="linkPassword" type="password" autocomplete="off" data-i18n-placeholder="linkPasswordPlaceholder" placeholder="密码" data-i18n-aria-label="linkPasswordAria" aria-label="密码">
+            <button id="linkStartBtn" class="primary" type="button" data-i18n="linkStart">登录并添加</button>
+          </div>
+          <div id="linkStage" class="hidden">
+            <p id="linkHint" class="hint" role="status" aria-live="polite"></p>
+            <div class="row" id="linkCodeRow">
+              <input id="linkCode" type="text" autocomplete="off" data-i18n-placeholder="codePlaceholder" placeholder="5 位验证码" data-i18n-aria-label="codeAria" aria-label="验证码">
+              <button id="linkSubmitBtn" class="primary" type="button" data-i18n="submit">提交</button>
+            </div>
+          </div>
+          <p id="linkMsg" class="msg" role="status" aria-live="polite"></p>
+          <pre id="linkResult" class="diag hidden"></pre>
+        </div>
+        <div class="modal-foot">
+          <button id="linkCancelBtn" type="button" data-i18n="cancel">取消</button>
+        </div>
+      </div>
+    </div>
 
   </div>
   <script src="../steam.js"></script>
