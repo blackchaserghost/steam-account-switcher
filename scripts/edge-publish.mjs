@@ -16,7 +16,7 @@ if (!CLIENT_ID || !API_KEY) {
   console.log('EDGE_CLIENT_ID 或 EDGE_API_KEY 未配置，跳过商店发布');
   process.exit(0);
 }
-const zipPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, `Steam-Switcher-v${manifest.version}-store.zip`);
+const zipPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, `Steam-Switcher-v${manifest.version}.zip`);
 if (!existsSync(zipPath)) {
   console.error('找不到商店包：' + zipPath);
   process.exit(1);
