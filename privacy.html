@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy - Steam Account Switcher</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#1f2430;font-family:"Segoe UI","Microsoft YaHei",Arial,sans-serif;line-height:1.65}
+main{max-width:760px;margin:0 auto;padding:36px 22px 64px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:18px;margin:30px 0 8px}
+p,li{font-size:14px}
+ul{padding-left:22px}
+.meta{color:#5b6472;font-size:13px;margin-bottom:22px}
+section{background:#fff;border:1px solid #e2e6ec;border-radius:10px;padding:18px 22px;margin-top:18px}
+a{color:#1a63c9}
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy Policy</h1>
+<p class="meta">Steam Account Switcher (Steam 账户切换助手) &middot; Effective date: 2026-12-20</p>
+<p>This policy explains what data the Steam Account Switcher browser extension handles, where it is stored, and how it is used. The extension is an open-source project: <a href="https://github.com/blackchaserghost/steam-switcher">github.com/blackchaserghost/steam-switcher</a>.</p>
+<section>
+<h2>1. Data handled by the extension</h2>
+<p>The extension handles only the data needed to switch Steam web accounts in your browser:</p>
+<ul>
+<li><strong>Account configuration you enter:</strong> display name, login name, the Steam password if you choose to save it, Steam Guard shared secret or maFile token data, and the mobile confirmation identity secret.</li>
+<li><strong>Steam session data:</strong> login refresh tokens and Steam authentication cookies for the configured accounts, cached so that a switch can restore the session.</li>
+<li><strong>Steam profile data:</strong> account nickname and avatar, used to show the signed-in account in the popup.</li>
+<li><strong>Extension data:</strong> settings, a local diagnostic log, and temporary session markers.</li>
+</ul>
+</section>
+<section>
+<h2>2. Storage and transmission</h2>
+<p>All data listed above is stored locally in the extension storage of your own browser profile. It is not uploaded to the developer and is not shared with any third party.</p>
+<p>The extension sends network requests only to Steam services (steampowered.com, steamcommunity.com, steam.tv, steamstatic.com) and the Steam avatar CDN (avatars.st.dl.eccdnx.com) to sign in, switch sessions, load profile data, read trade confirmations, and submit confirmation decisions. The extension contains no analytics, advertising, tracking, or remote code.</p>
+</section>
+<section>
+<h2>3. How the data is used</h2>
+<ul>
+<li>To switch the active Steam account in your browser and restore the matching login session.</li>
+<li>To sign in to Steam with a saved password and Steam Guard token when a cached session is unavailable.</li>
+<li>To generate Steam Guard codes and approve or reject Steam trade confirmations at your request.</li>
+<li>To keep a local diagnostic log that helps you troubleshoot switching problems.</li>
+</ul>
+<p>The data is never sold, transferred to third parties, used for advertising, used for purposes unrelated to the extension's single purpose, or used to determine creditworthiness or for lending purposes.</p>
+</section>
+<section>
+<h2>4. Data retention and deletion</h2>
+<p>The data stays on your device until you delete it. You can remove individual accounts and their saved credentials in the settings page, clear the diagnostic log, or remove the extension from the browser, which deletes all of its local storage.</p>
+</section>
+<section>
+<h2>5. Permissions</h2>
+<ul>
+<li><strong>storage:</strong> save account configuration, cached sessions, profile cache, settings, and the diagnostic log locally.</li>
+<li><strong>cookies:</strong> read, write, and remove Steam authentication cookies to switch accounts.</li>
+<li><strong>scripting:</strong> run the bundled login token exchange in Steam pages and load the extension's content scripts.</li>
+<li><strong>declarativeNetRequest:</strong> redirect Steam logout addresses to the extension's logout notice page when session keeping is enabled.</li>
+<li><strong>Host permissions:</strong> limited to Steam domains and the Steam avatar CDN listed above.</li>
+</ul>
+</section>
+<section>
+<h2>6. Changes and contact</h2>
+<p>Updates to this policy are published on this page with a new effective date. For questions, open an issue at <a href="https://github.com/blackchaserghost/steam-switcher/issues">github.com/blackchaserghost/steam-switcher/issues</a>.</p>
+</section>
+</main>
+</body>
+</html>
