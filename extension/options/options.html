@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="optionsTitle">Steam 账户切换助手 - 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1 data-i18n="optionsHeading">Steam 账户切换助手 · 设置</h1>
+
+    <section class="card">
+      <h2 data-i18n="accountsHeading">账户列表</h2>
+      <div class="table-head" aria-hidden="true">
+        <span></span><span data-i18n="colAccountName">账户名称</span><span data-i18n="colPassword">密码</span><span data-i18n="colTokenStatus">令牌状态</span><span></span><span></span><span></span><span></span>
+      </div>
+      <div id="accounts"></div>
+      <div class="row">
+        <button id="addBtn" type="button" data-i18n="addAccount">＋ 新增账户</button>
+        <button id="uploadBtn" type="button" data-i18n="uploadToken">上传令牌</button>
+        <button id="saveBtn" class="primary" type="button" data-i18n="saveSettings">保存设置</button>
+        <span id="msg" class="msg" role="status" aria-live="polite"></span>
+        <span id="dirty" class="dirty hidden" data-i18n="unsavedChanges">有未保存的修改</span>
+      </div>
+      <input type="file" id="fileInput" accept=".maFile" multiple style="display:none">
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="behaviorHeading">行为</h2>
+      <label class="chk"><input type="checkbox" id="reloadTabs"> <span data-i18n="reloadTabsLabel">切换账户后刷新已打开的 Steam 页面</span></label>
+      <label class="chk"><input type="checkbox" id="restoreOnStartup"> <span data-i18n="restoreOnStartupLabel">浏览器启动时恢复上次账户的登录状态</span></label>
+      <label class="chk"><input type="checkbox" id="keepSession"> <span data-i18n="keepSessionLabel">退出登录时保留服务端会话</span></label>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="diagHeading">诊断日志</h2>
+      <div class="row">
+        <button id="diagRefresh" type="button" data-i18n="refreshLog">刷新日志</button>
+        <button id="diagClear" type="button" data-i18n="clearLog">清空日志</button>
+      </div>
+      <pre id="diagList" class="diag" aria-live="polite" data-i18n="diagInitial">点「刷新日志」查看。</pre>
+    </section>
+
+  </div>
+  <script src="../steam.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

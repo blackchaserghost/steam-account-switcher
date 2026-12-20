@@ -1,0 +1,37 @@
+name: Publish to Edge Add-ons
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    secrets:
+      EDGE_CLIENT_ID:
+        required: false
+      EDGE_API_KEY:
+        required: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download store package
+        uses: actions/download-artifact@v4
+        with:
+          name: release-package
+          path: dist
+      - name: Publish to Edge Add-ons
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID || '7ff005d3-04f8-476c-be2f-ea28d57e1211' }}
+          EDGE_PUBLISH_NOTES: Release v${{ inputs.version }}
+        run: |
+          ZIP="dist/Steam-Switcher-v${{ inputs.version }}-store.zip"
+          if [ ! -f "$ZIP" ]; then echo "::error::Store package not found: $ZIP"; exit 1; fi
+          node scripts/edge-publish.mjs "$ZIP"

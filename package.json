@@ -1,0 +1,16 @@
+{
+  "name": "steam-web-switcher",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "description": "Chrome MV3 扩展：在本机浏览器里切换 Steam 网页登录账户，并处理交易确认（自用工具）",
+  "scripts": {
+    "test": "node tests/run-tests.mjs",
+    "verify": "node verify_ext.mjs",
+    "pack": "node pack.mjs",
+    "crx": "node crx.mjs"
+  },
+  "devDependencies": {
+    "steam-totp": "^2.1.2"
+  }
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="popupTitle">Steam 账户切换</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <button id="steamBtn" class="title-btn" type="button" aria-label="打开 Steam 商店" data-i18n-aria-label="openSteamStore"><img class="title-logo" src="../icons/steam-logo.svg" alt=""></button>
+        <span data-i18n="actionTitle">Steam 账户切换</span>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" type="button" data-i18n="refresh">刷新</button>
+        <button id="optionsBtn" type="button" data-i18n="settings">设置</button>
+      </div>
+    </header>
+    <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+
+    <!-- 需要手输验证码时出现 -->
+    <div id="codePanel" class="code-panel hidden">
+      <div id="codeHint" class="code-hint"></div>
+      <div class="code-row">
+        <input id="codeInput" type="text" maxlength="12" placeholder="5 位验证码" autocomplete="off" spellcheck="false" aria-label="验证码" data-i18n-placeholder="codePlaceholder" data-i18n-aria-label="codeAria">
+        <button id="codeSubmit" class="primary" type="button" data-i18n="submit">提交</button>
+        <button id="codeCancel" type="button" data-i18n="cancel">取消</button>
+      </div>
+      <div id="codeMsg" class="code-msg hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <div id="list" class="list"></div>
+  </div>
+
+  <!-- 交易确认弹窗 -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <span id="modalTitle" data-i18n="tradeConfirm">交易确认</span>
+        <button id="modalClose" type="button" aria-label="关闭" data-i18n-aria-label="close">×</button>
+      </div>
+      <div id="modalMsg" class="modal-msg hidden" role="status" aria-live="polite"></div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <label class="chk"><input type="checkbox" id="selAll"> <span data-i18n="selectAll">全选</span></label>
+        <span class="spacer"></span>
+        <button id="modalRefresh" type="button" data-i18n="refreshList">刷新列表</button>
+        <button id="confirmSelected" class="primary" type="button" data-i18n="allowSelected">允许所选</button>
+        <button id="modalCancel" class="secondary" type="button" data-i18n="denySelected">拒绝所选</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

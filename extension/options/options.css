@@ -1,0 +1,197 @@
+:root {
+  --bg: #171a21;
+  --card: #1e242e;
+  --sunken: #10141b;
+  --row: #171d26;
+  --row-hover: #1c2632;
+  --text: #e4e7ec;
+  --muted: #9aa3b2;
+  --accent: #66c0f4;
+  --line: #2a3342;
+  --row-line: #232c38;
+  --border: #3a4556;
+  --btn: #2a3342;
+  --btn-hover: #38465c;
+  --ok-text: #9fe0b5;
+  --err-text: #f3b4b4;
+  --warn-text: #f0c674
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.wrap { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+h1 { font-size: 20px; margin: 0 0 16px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.card h2 { font-size: 15px; margin: 0 0 10px; }
+.hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input[type=text], input[type=password] {
+  flex: 1;
+  min-width: 20px;
+  background: var(--sunken);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-family: inherit;
+}
+input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 强制 Chrome 自动填充的输入框也用深色框体（避免 SteamID64 显示成大白框） */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--sunken) inset;
+  border-color: var(--border);
+  caret-color: var(--text);
+}
+button {
+  background: var(--btn);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+button:hover { background: var(--btn-hover); }
+button.primary { background: #2f6f8f; border-color: #3f8db0; }
+button.danger { background: #7a2f2f; border-color: #a03f3f; }
+.table-head {
+  display: grid;
+  grid-template-columns: 34px 1.1fr 1.5fr 1.1fr 104px 96px 96px 40px;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 6px;
+  padding: 0 2px;
+}
+.table-head span:nth-child(4) { text-align: center; }
+.acc-row {
+  display: grid;
+  grid-template-columns: 34px 1.1fr 1.5fr 1.1fr 104px 96px 96px 40px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  background: var(--row);
+  border: 1px solid var(--row-line);
+  border-radius: 8px;
+}
+.acc-row:hover { background: var(--row-hover); border-color: #2f3b4c; }
+.acc-row input { min-width: 0; }
+.acc-row button { padding: 6px 8px; white-space: nowrap; }
+/* 拖拽排序：把手 + 指针拖动时的跟手/让位动画。
+   选择器写成 .acc-row button.drag-handle，是为了盖过下面那条
+   .acc-row button:not(.danger) 的 padding 规则（同权重、靠后生效）。 */
+.acc-row button.drag-handle {
+  width: 34px; height: 30px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none;
+  color: #6f7c8f; cursor: grab;
+  touch-action: none;          /* 触屏上按住把手拖动时不要触发页面滚动 */
+}
+.acc-row button.drag-handle:hover { color: #c9d1dc; background: var(--row-line); }
+.acc-row button.drag-handle:active { cursor: grabbing; }
+.acc-row button.drag-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* 让位动画：其余行被挤开时平滑滑动（150ms，与「利落」的手感对应） */
+.acc-row { transition: transform 150ms cubic-bezier(.2, .7, .3, 1); }
+
+/* 被拖的那一行：跟手（所以不能有过渡）、抬起（阴影 + 轻微放大）、压在最上层 */
+.acc-row.dragging {
+  transition: none;
+  position: relative;
+  z-index: 5;
+  background: var(--row-hover);
+  border-color: #3f8db0;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .35);
+  cursor: grabbing;
+}
+/* 拖动期间禁止选中文字 */
+#accounts.dnd-active { user-select: none; cursor: grabbing; }
+#accounts.dnd-active .acc-row:not(.dragging) { will-change: transform; }
+.msg { font-size: 12px; }
+.msg.ok { color: var(--ok-text); }
+.msg.err { color: var(--err-text); }
+.token-status { display: flex; align-items: center; justify-content: center; font-size: 12px; white-space: nowrap; }
+.token-status.on { color: var(--ok-text); }
+.token-status.off { color: var(--err-text); }
+.acc-row .token-status { min-width: 0; }
+.acc-row button:not(.danger) { padding: 6px 8px; }
+#accounts .empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
+/* 名称格：输入框 + 下面一行小字（登录名 / 会话状态） */
+.name-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name-cell input { min-width: 0; }
+.acc-meta {
+  font-size: 10px; color: var(--muted); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 未保存提示 */
+.dirty { color: var(--warn-text); font-size: 12px; }
+.dirty.hidden { display: none; }
+/* 行为卡片里的复选框 */
+.chk { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c7cdd6; cursor: pointer; }
+.chk input { flex: none; }
+/* 危险按钮禁用态 */
+button:disabled { opacity: .45; cursor: not-allowed; }
+/* 诊断日志 */
+.diag {
+  margin: 10px 0 0;
+  padding: 10px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #c7cdd6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 240px;
+  overflow: auto;
+}
+/* 滚动条：与面板同一套配色，不露系统原生亮条 */
+.diag { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.diag::-webkit-scrollbar { width: 10px; height: 10px; }
+.diag::-webkit-scrollbar-track { background: transparent; }
+.diag::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: content-box;
+}
+.diag::-webkit-scrollbar-thumb:hover { background: #4b5a70; background-clip: content-box; }
+.diag::-webkit-scrollbar-corner { background: transparent; }
+/* 触屏窄屏：仅对触屏设备生效，桌面浏览器窗口保持原布局。账户表头隐藏，账户行改为自适应的换行卡片 */
+@media (max-width: 720px) and (pointer: coarse) {
+  .wrap { margin: 12px auto; padding: 0 10px; }
+  h1 { font-size: 17px; margin-bottom: 12px; }
+  .card { padding: 12px; margin-bottom: 12px; }
+  .table-head { display: none; }
+  input[type=text], input[type=password] { font-size: 16px; padding: 8px 10px; }
+  button { font-size: 13px; padding: 8px 12px; }
+  .acc-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
+  .acc-row button.drag-handle { flex: 0 0 34px; width: 34px; height: 34px; }
+  .acc-row .name-cell { flex: 1 1 160px; min-width: 0; }
+  .acc-row input[data-field="password"] { flex: 1 1 100%; }
+  .acc-row .token-status { flex: 1 1 100%; justify-content: flex-start; white-space: normal; }
+  .acc-row button:not(.danger) { padding: 8px 10px; }
+  .acc-row > button:not(.drag-handle) { flex: 1 1 auto; min-height: 36px; }
+  .acc-row > button.danger { flex: 0 0 40px; }
+  .chk { font-size: 13px; padding: 4px 0; }
+  .hint { font-size: 13px; }
+  .diag { font-size: 12px; max-height: 300px; }
+}

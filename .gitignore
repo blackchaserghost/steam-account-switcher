@@ -1,0 +1,23 @@
+# 发布产物与历史归档
+# zip 里已经包含完整的 extension/ 源码，archive/ 只增不减；两者都不该进版本库
+*.zip
+*.crx
+archive/
+
+# 真实账户文件（含明文密码 / shared_secret / identity_secret）—— 绝不能提交
+accounts.json
+*.maFile
+backup_*/
+
+# 依赖
+node_modules/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 扩展签名私钥：丢了就没法用同一个扩展 ID 出更新包，绝不能提交
+keys/
+*.pem

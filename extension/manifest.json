@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
+  "version": "1.2.1",
+  "description": "__MSG_extDescription__",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "cookies", "scripting", "declarativeNetRequest"],
+  "host_permissions": [
+    "https://*.steampowered.com/*",
+    "https://*.steamcommunity.com/*",
+    "https://*.steam.tv/*",
+    "https://steam.tv/*",
+    "https://*.steamstatic.com/*",
+    "https://avatars.st.dl.eccdnx.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "__MSG_actionTitle__",
+    "default_icon": {
+      "16": "icons/steam16.png",
+      "32": "icons/steam32.png",
+      "48": "icons/steam48.png",
+      "128": "icons/steam128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.steampowered.com/*",
+        "https://*.steamcommunity.com/*",
+        "https://*.steam.tv/*",
+        "https://steam.tv/*"
+      ],
+      "js": ["page-mint.js", "logout-guard.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://store.steampowered.com/*",
+        "https://steamcommunity.com/*"
+      ],
+      "js": ["steam.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["logout.html", "logout.js"],
+      "matches": [
+        "https://*.steampowered.com/*",
+        "https://*.steamcommunity.com/*",
+        "https://*.steam.tv/*",
+        "https://steam.tv/*"
+      ]
+    }
+  ],
+  "options_page": "options/options.html",
+  "icons": {
+    "16": "icons/steam16.png",
+    "32": "icons/steam32.png",
+    "48": "icons/steam48.png",
+    "128": "icons/steam128.png"
+  }
+}

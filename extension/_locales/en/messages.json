@@ -1,0 +1,872 @@
+{
+  "extName": {
+    "message": "Steam Account Switcher"
+  },
+  "extShortName": {
+    "message": "SteamSwitch"
+  },
+  "extDescription": {
+    "message": "Switch Steam web accounts quickly and confirm trades in one click. Supports maFile authenticators and saved passwords."
+  },
+  "actionTitle": {
+    "message": "Switch Steam Accounts"
+  },
+  "popupTitle": {
+    "message": "Steam Account Switcher"
+  },
+  "openSteamStore": {
+    "message": "Open Steam Store"
+  },
+  "refresh": {
+    "message": "Refresh"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "codePlaceholder": {
+    "message": "5-character code"
+  },
+  "codeAria": {
+    "message": "Verification code"
+  },
+  "submit": {
+    "message": "Submit"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "tradeConfirm": {
+    "message": "Confirmations"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "refreshList": {
+    "message": "Refresh list"
+  },
+  "allowSelected": {
+    "message": "Allow selected"
+  },
+  "denySelected": {
+    "message": "Deny selected"
+  },
+  "optionsTitle": {
+    "message": "Steam Account Switcher - Settings"
+  },
+  "optionsHeading": {
+    "message": "Steam Account Switcher · Settings"
+  },
+  "accountsHeading": {
+    "message": "Accounts"
+  },
+  "colAccountName": {
+    "message": "Account name"
+  },
+  "colPassword": {
+    "message": "Password"
+  },
+  "colTokenStatus": {
+    "message": "Authenticator status"
+  },
+  "addAccount": {
+    "message": "+ Add account"
+  },
+  "uploadToken": {
+    "message": "Upload authenticator"
+  },
+  "saveSettings": {
+    "message": "Save settings"
+  },
+  "unsavedChanges": {
+    "message": "Unsaved changes"
+  },
+  "behaviorHeading": {
+    "message": "Behavior"
+  },
+  "reloadTabsLabel": {
+    "message": "Refresh open Steam pages after switching accounts"
+  },
+  "restoreOnStartupLabel": {
+    "message": "Restore the last account's session when the browser starts"
+  },
+  "keepSessionLabel": {
+    "message": "Keep the server session on logout"
+  },
+  "diagHeading": {
+    "message": "Diagnostic log"
+  },
+  "refreshLog": {
+    "message": "Refresh log"
+  },
+  "clearLog": {
+    "message": "Clear log"
+  },
+  "diagInitial": {
+    "message": "Click Refresh log to view."
+  },
+  "logoutTitle": {
+    "message": "Log out"
+  },
+  "logoutProcessing": {
+    "message": "Processing logout…"
+  },
+  "logoutLocalDone": {
+    "message": "Local logout complete. Returning to the page…"
+  },
+  "logoutHandedToSteam": {
+    "message": "Logout has been handed to Steam."
+  },
+  "logoutHandingToSteam": {
+    "message": "Handing logout to Steam…"
+  },
+  "noAccountsHint": {
+    "message": "No accounts yet: open Settings in the top right and click Upload authenticator to import a .maFile."
+  },
+  "currentLogin": {
+    "message": "Currently signed in"
+  },
+  "usernameLabel": {
+    "message": "Username: {0}"
+  },
+  "idLabel": {
+    "message": "ID: {0}"
+  },
+  "missingSteamId": {
+    "message": "SteamID64 missing"
+  },
+  "sessionExpiredNote": {
+    "message": " Session expired"
+  },
+  "sessionExpiredTitle": {
+    "message": "The saved login token has expired. Click Switch to obtain a new session."
+  },
+  "relogin": {
+    "message": "Sign in again"
+  },
+  "switchAccount": {
+    "message": "Switch"
+  },
+  "codeButton": {
+    "message": "Code"
+  },
+  "noSharedSecretTitle": {
+    "message": "This account has no shared_secret imported, so a code cannot be generated."
+  },
+  "confirmButton": {
+    "message": "Confirm"
+  },
+  "noIdentitySecretTitle": {
+    "message": "This account has no identity_secret imported, so confirmations cannot be completed."
+  },
+  "missingSteamIdConfirmTitle": {
+    "message": "This account is missing SteamID64, so confirmations cannot be completed."
+  },
+  "needSwitchBeforeConfirm": {
+    "message": "Switching to {0} before confirming…"
+  },
+  "switchNotDoneForConfirm": {
+    "message": "The switch has not completed yet (a verification code may be required). Click Confirm again after switching."
+  },
+  "notLoggedInNotListed": {
+    "message": "The browser is signed in to an account not in the list (ID {0})."
+  },
+  "notLoggedIn": {
+    "message": "The browser is not signed in to any Steam account."
+  },
+  "expiredSessionsSuffix": {
+    "message": " ({0} has an expired login token. Click Switch on that row to obtain a new session.)"
+  },
+  "switchingTo": {
+    "message": "Switching to {0}…"
+  },
+  "reloggingIn": {
+    "message": "Signing in again to {0}…"
+  },
+  "viaCacheReplay": {
+    "message": "cache replay"
+  },
+  "viaFullLogin": {
+    "message": "full login"
+  },
+  "viaRefresh": {
+    "message": "session refresh"
+  },
+  "switchedToWithSuffix": {
+    "message": "Switched to {0} ✅ ({1} · {2}s)"
+  },
+  "switchFailedDefault": {
+    "message": "Switch failed"
+  },
+  "switchFailedWith": {
+    "message": "Switch failed: {0}"
+  },
+  "emailCodePrompt": {
+    "message": "Enter the email verification code"
+  },
+  "mobileCodePrompt": {
+    "message": "Enter the mobile authenticator code"
+  },
+  "enterCode": {
+    "message": "Enter the verification code"
+  },
+  "submittingCode": {
+    "message": "Submitting verification code…"
+  },
+  "switchedTo": {
+    "message": "Switched to {0} ✅"
+  },
+  "codeVerifyFailed": {
+    "message": "Verification code check failed"
+  },
+  "submitFailed": {
+    "message": "Submission failed: {0}"
+  },
+  "confirmModalTitle": {
+    "message": "Confirmations · {0}"
+  },
+  "loadingConfirmations": {
+    "message": "Loading pending confirmations…"
+  },
+  "confirmItemDefault": {
+    "message": "Confirmation"
+  },
+  "creatorId": {
+    "message": "Creator ID: {0}"
+  },
+  "loadConfirmationsFailed": {
+    "message": "Failed to load pending confirmations"
+  },
+  "readFailed": {
+    "message": "Load failed: {0}"
+  },
+  "noPendingConfirmations": {
+    "message": "No pending confirmations ✅"
+  },
+  "selectItemAria": {
+    "message": "Select {0}"
+  },
+  "kindTrade": {
+    "message": "Trade offer"
+  },
+  "kindMarket": {
+    "message": "Market listing"
+  },
+  "kindAccount": {
+    "message": "Account change"
+  },
+  "kindOther": {
+    "message": "Other"
+  },
+  "allow": {
+    "message": "Allow"
+  },
+  "deny": {
+    "message": "Deny"
+  },
+  "denyingSelected": {
+    "message": "Denying selected items…"
+  },
+  "allowingSelected": {
+    "message": "Allowing selected items…"
+  },
+  "allowedCount": {
+    "message": "Allowed {0} item(s) ✅"
+  },
+  "deniedCount": {
+    "message": "Denied {0} item(s) ✅"
+  },
+  "noItemsLeft": {
+    "message": "These items are no longer in the list (they may already have been processed)."
+  },
+  "failed": {
+    "message": "failed"
+  },
+  "partialFailed": {
+    "message": "Partially failed (succeeded {0}/{1}): {2}"
+  },
+  "operationFailed": {
+    "message": "Operation failed"
+  },
+  "operationFailedWith": {
+    "message": "Operation failed: {0}"
+  },
+  "codeNotSupported": {
+    "message": "This account has no shared_secret imported, so a code cannot be generated."
+  },
+  "codeCopied": {
+    "message": "Code copied: {0} ({1}s left)"
+  },
+  "codeWithRemaining": {
+    "message": "Code: {0} ({1}s left)"
+  },
+  "codeWithRemainingCopyFailed": {
+    "message": "Code: {0} ({1}s left · copy failed, copy it manually)"
+  },
+  "getCodeFailed": {
+    "message": "Failed to get code: {0}"
+  },
+  "refreshed": {
+    "message": "Refreshed ✅"
+  },
+  "refreshFailed": {
+    "message": "Refresh failed: {0}"
+  },
+  "selectDenyItems": {
+    "message": "Select the items to deny first."
+  },
+  "confirmDenyPrompt": {
+    "message": "Deny these {0} item(s)?\n\n{1}"
+  },
+  "selectAllowItems": {
+    "message": "Select the items to allow first."
+  },
+  "bulkAccountBlocked": {
+    "message": "The selected items include an Account change (phone, email, password, etc.). These confirmations cannot be allowed in bulk; click Allow on each item."
+  },
+  "tradeWarning": {
+    "message": "\n\n⚠️ This includes a trade offer: allowing it will transfer the items."
+  },
+  "confirmAllowPrompt": {
+    "message": "Allow these {0} item(s)?\n\n{1}{2}"
+  },
+  "loginCancelled": {
+    "message": "Sign-in cancelled"
+  },
+  "loadFailed": {
+    "message": "Failed to load: {0}"
+  },
+  "subParen": {
+    "message": " ({0})"
+  },
+  "describedItem": {
+    "message": "· [{0}] {1}{2}"
+  },
+  "metaLoginName": {
+    "message": "Username: {0}"
+  },
+  "dragHandleTitle": {
+    "message": "Drag to reorder, or focus and press Alt+↑ / Alt+↓"
+  },
+  "dragHandleAria": {
+    "message": "Drag {0} to reorder"
+  },
+  "unnamed": {
+    "message": "Unnamed"
+  },
+  "accountNamePlaceholder": {
+    "message": "Account name"
+  },
+  "accountNameAria": {
+    "message": "Account name"
+  },
+  "accountPasswordAria": {
+    "message": "Account password"
+  },
+  "passwordSaved": {
+    "message": "Password saved"
+  },
+  "passwordNotSaved": {
+    "message": "No saved password"
+  },
+  "tokenUploaded": {
+    "message": "Authenticator uploaded ✅"
+  },
+  "tokenPendingClear": {
+    "message": "Authenticator pending removal"
+  },
+  "tokenNotUploaded": {
+    "message": "Authenticator not uploaded ❌"
+  },
+  "copyRecovery": {
+    "message": "Copy recovery code"
+  },
+  "copyRecoveryHint": {
+    "message": "Re-upload the .maFile to restore the recovery code"
+  },
+  "noRecoveryCode": {
+    "message": "No recovery code to copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copiedRecoveryCode": {
+    "message": "Copied the authenticator recovery code for {0}"
+  },
+  "copyFailedClipboard": {
+    "message": "Copy failed. Check the browser clipboard permission."
+  },
+  "exportMaFile": {
+    "message": "Export .maFile"
+  },
+  "exportMaHint": {
+    "message": "Re-upload the .maFile to export it"
+  },
+  "noMaFileToExport": {
+    "message": "No .maFile to export"
+  },
+  "exportedFile": {
+    "message": "Exported {0}"
+  },
+  "deleteToken": {
+    "message": "Delete authenticator"
+  },
+  "deleteTokenTitle": {
+    "message": "Clear this account's shared_secret / identity_secret / refresh_token and .maFile copy"
+  },
+  "tokenMarkedDeleted": {
+    "message": "Authenticator marked for deletion"
+  },
+  "deleteAccountTitle": {
+    "message": "Delete account"
+  },
+  "deleteAccountAria": {
+    "message": "Delete account {0}"
+  },
+  "deleteAccountConfirm": {
+    "message": "Delete account \"{0}\"?\n\nSaving will also clear its authenticator and local session cache."
+  },
+  "noAccountsSettings": {
+    "message": "No accounts yet: click Add account or use Upload authenticator to import a .maFile."
+  },
+  "atLeastOneAccount": {
+    "message": "Keep at least one account"
+  },
+  "emptyAccountName": {
+    "message": "An account name is empty: fill it in or remove that row before saving (empty rows are dropped on save)."
+  },
+  "duplicateAccountName": {
+    "message": "Duplicate account name: {0} (duplicates can switch to the wrong account)."
+  },
+  "deleteAccountsConfirm": {
+    "message": "The following accounts will be deleted along with their authenticators and session caches:\n{0}\n\nContinue?"
+  },
+  "saveFailed": {
+    "message": "Save failed"
+  },
+  "savedOk": {
+    "message": "Saved ✅"
+  },
+  "savedOkDeleted": {
+    "message": "Saved ✅ ({0} account(s) deleted)"
+  },
+  "noMaFilesSelected": {
+    "message": "No .maFile selected."
+  },
+  "parsingFiles": {
+    "message": "Parsing {0} authenticator file(s)…"
+  },
+  "parsedTokens": {
+    "message": "Parsed {0} authenticator(s)"
+  },
+  "parseFailed": {
+    "message": "Failed: {0} ({1})"
+  },
+  "noImportableTokens": {
+    "message": "No importable authenticators"
+  },
+  "noLogs": {
+    "message": "No log entries."
+  },
+  "reading": {
+    "message": "Loading…"
+  },
+  "saveFailedWith": {
+    "message": "Save failed: {0}"
+  },
+  "uploadFailedWith": {
+    "message": "Upload failed: {0}"
+  },
+  "loadFailedWith": {
+    "message": "Failed to load: {0}"
+  },
+  "confirmNeedsCommunity": {
+    "message": "Confirmations must run on a steamcommunity.com page. Navigating there…"
+  },
+  "cryptoNotLoaded": {
+    "message": "Crypto module is not loaded (steam.js was not injected). Reload the extension and try again."
+  },
+  "missingConfirmCreds": {
+    "message": "This account is missing steam_id / identity_secret, so confirmations cannot be completed."
+  },
+  "loadListHttpFailed": {
+    "message": "Failed to load confirmations: HTTP {0}"
+  },
+  "loadListFailedWith": {
+    "message": "Failed to load confirmations: {0}"
+  },
+  "notLoggedInSwitch": {
+    "message": "Not signed in. Switch to this account first."
+  },
+  "loadListFailed": {
+    "message": "Failed to load confirmations"
+  },
+  "noConfirmItems": {
+    "message": "No confirmation items were specified; nothing was executed."
+  },
+  "itemsGone": {
+    "message": "These items are no longer in the list (they may already have been processed)."
+  },
+  "steamRejectedItem": {
+    "message": "Steam did not accept this item (HTTP {0}, no reason in the response)."
+  },
+  "cancelled": {
+    "message": "Cancelled"
+  },
+  "networkError": {
+    "message": "Network error: {0}"
+  },
+  "unknownError": {
+    "message": "Unknown error"
+  },
+  "pgMissingApis": {
+    "message": "The tabs/scripting API is unavailable; cannot exchange cookies in a page context."
+  },
+  "pgCannotOpenStore": {
+    "message": "Cannot open a store.steampowered.com page: {0}"
+  },
+  "pgCannotOpenStorePlain": {
+    "message": "Cannot open a store.steampowered.com page."
+  },
+  "pgExecFailed": {
+    "message": "Page-context execution failed: {0}"
+  },
+  "noResult": {
+    "message": "No result returned"
+  },
+  "switchingAnother": {
+    "message": "Another account switch is in progress. Wait for it to finish."
+  },
+  "accountNotFound": {
+    "message": "Account not found: {0}"
+  },
+  "accountNoLogin": {
+    "message": "This account has neither a password nor an authenticator and cannot sign in. Enter a password in Settings."
+  },
+  "accountNoPasswordToken": {
+    "message": "This account has no password (only an authenticator) and no refresh_token for renewal. Sign in manually on Steam once, or add a password in Settings."
+  },
+  "replayFailedMsg": {
+    "message": "Write-back {0}; read identity {1}; {2}"
+  },
+  "replayDone": {
+    "message": "completed"
+  },
+  "replayFailItems": {
+    "message": "{0} failed"
+  },
+  "identityEmpty": {
+    "message": "empty"
+  },
+  "budgetBeforeRenew": {
+    "message": "The 10-second budget ran out before session refresh (the carrier page used up the time)."
+  },
+  "budgetAtRenew": {
+    "message": "The 10-second budget ran out at session refresh{0}"
+  },
+  "budgetReason": {
+    "message": ", reason: {0}"
+  },
+  "rateLimitCooldown": {
+    "message": "Steam rate-limit cooldown: wait {0} more seconds before signing in. Password sign-in is paused during the cooldown."
+  },
+  "silentLoginFailedPrefix": {
+    "message": "Background sign-in failed: {0}"
+  },
+  "sessionNoReturn": {
+    "message": "Background sign-in returned no session."
+  },
+  "refreshNoteSuffix": {
+    "message": " (Earlier session refresh failed: {0})"
+  },
+  "sidMissingAfterLogin": {
+    "message": "Sign-in finished but Steam returned no account identity (steamID64 is empty). The sign-in could not be verified and was rolled back."
+  },
+  "noLoginCookiesAfter": {
+    "message": "Sign-in succeeded but no login cookies could be read. Check the extension's cookies permission and try again."
+  },
+  "readbackMismatch": {
+    "message": "Cookie read-back mismatch (expected {0}, got {1}). Rolled back."
+  },
+  "partialDomains": {
+    "message": "Login cookies were written to only some domains ({0}). Rolled back."
+  },
+  "noLoginCookiesAfterCode": {
+    "message": "Sign-in succeeded but no login cookies could be read. Check the extension's cookies permission."
+  },
+  "codeSessionExpired": {
+    "message": "The sign-in session has expired. Click Switch again."
+  },
+  "submitCodeFailed": {
+    "message": "Failed to submit the verification code: {0}"
+  },
+  "codeLoginSidMissing": {
+    "message": "Code sign-in finished but Steam returned no account identity (steamID64 is empty). Rolled back."
+  },
+  "confirmMissingCreds": {
+    "message": "This account is missing steam_id / identity_secret."
+  },
+  "confirmLoadListHttp": {
+    "message": "Failed to load confirmations: HTTP {0}"
+  },
+  "confirmLoadListFailedWith": {
+    "message": "Failed to load confirmations: {0}"
+  },
+  "confirmLoadListFailed": {
+    "message": "Failed to load confirmations"
+  },
+  "confirmNoItems": {
+    "message": "No confirmation items were specified; nothing was executed."
+  },
+  "confirmItemsGone": {
+    "message": "These items are no longer in the list."
+  },
+  "confirmNotAcceptedNoReason": {
+    "message": "Steam did not accept this item (HTTP {0}, no reason in the response)."
+  },
+  "unknownReason": {
+    "message": "unknown reason"
+  },
+  "communityNotReadyRetrySwitch": {
+    "message": "The community page is not ready. Try again or switch accounts first."
+  },
+  "communityNotReadyRetry": {
+    "message": "The community page is not ready. Try again."
+  },
+  "confirmFailedWith": {
+    "message": "Confirmation failed: {0}"
+  },
+  "noResponse": {
+    "message": "No response"
+  },
+  "switchToBeforeConfirm": {
+    "message": "Switch to {0} before confirming."
+  },
+  "confirmFailed": {
+    "message": "Confirmation failed"
+  },
+  "unknown": {
+    "message": "unknown"
+  },
+  "fallbackConfirmFailed": {
+    "message": "{0} (Direct background request also failed: {1})"
+  },
+  "dupAccountServer": {
+    "message": "Duplicate account name: {0}"
+  },
+  "noSavedMaFile": {
+    "message": "No .maFile has been saved."
+  },
+  "errFinalize403": {
+    "message": "Steam rejected the final step of this sign-in (403): the browser probably still holds login cookies from another account. Click Switch again; if it still fails, sign out of Steam in the browser and switch again."
+  },
+  "errFinalize15": {
+    "message": "The saved login credentials for this account were revoked or expired by Steam. Sign in with the password again: {0}"
+  },
+  "errTotpMismatch": {
+    "message": "Steam rejected the imported mobile authenticator code (error 88): the saved shared_secret does not match the account's current authenticator. Export and import the maFile again, or enter the mobile authenticator code manually. Auto-submission resumes after a successful manual entry."
+  },
+  "errTotpWindow": {
+    "message": "The code must wait for the next 30-second authenticator window, which exceeds the switch budget. Enter the mobile authenticator code manually."
+  },
+  "errWaitLimit": {
+    "message": "This sign-in exceeded the wait limit and was aborted. Click Switch again."
+  },
+  "errRateLimited": {
+    "message": "Steam rate limit reached: too many sign-in attempts in a short time. Wait a few minutes and try again (automatic renewal is paused during backoff)."
+  },
+  "errError88": {
+    "message": "Steam rejected the submitted mobile authenticator code (error 88): the saved shared_secret does not match the account's current authenticator. Export and import the maFile again, or enter the mobile authenticator code manually."
+  },
+  "errEmailCode": {
+    "message": "The email verification code is incorrect. Enter it again (case-sensitive, valid for 10 minutes)."
+  },
+  "errHttp": {
+    "message": "Cannot reach Steam or received an invalid response (network unavailable, Steam++ not running, or an intercepting page): {0}"
+  },
+  "errNetwork": {
+    "message": "Cannot reach Steam (network unavailable or Steam++ not running). Check your network/accelerator and try again."
+  },
+  "errIncomplete": {
+    "message": "Login cookies did not cover all Steam domains. This switch was cancelled and rolled back. Try again: {0}"
+  },
+  "errNoSecret": {
+    "message": "This account has no authenticator uploaded, so automatic sign-in is unavailable."
+  },
+  "errPasswordTooLong": {
+    "message": "This account's password is too long for Steam."
+  },
+  "errAccessToken": {
+    "message": "Steam rejected the sign-in (wrong password or a human-verification check may be required). Check the password and try again: {0}"
+  },
+  "errLoginApi": {
+    "message": "The Steam login API returned an error (wrong password or a restricted account is possible). Check the password: {0}"
+  },
+  "errRsa": {
+    "message": "Failed to obtain Steam's encryption public key. Try again."
+  },
+  "errLoginDefault": {
+    "message": "Sign-in failed. Check the account settings."
+  },
+  "passwordTooLong": {
+    "message": "Password is too long for the Steam RSA key."
+  },
+  "sharedSecretInvalid": {
+    "message": "shared_secret is not valid base64."
+  },
+  "finalizeReqFailed": {
+    "message": "finalizelogin request failed: {0}"
+  },
+  "finalizeNotJson": {
+    "message": "finalizelogin did not return JSON."
+  },
+  "finalizeNoTransfers": {
+    "message": "finalizelogin did not return transfer_info."
+  },
+  "allTransfersFailed": {
+    "message": "All transfers failed: {0}"
+  },
+  "loginResponseNoClientId": {
+    "message": "Incomplete Steam login API response (missing client_id; API fields may have changed)."
+  },
+  "loginResponseNoRequestId": {
+    "message": "Incomplete Steam login API response (missing request_id; API fields may have changed)."
+  },
+  "rsaKeyIncomplete": {
+    "message": "Failed to obtain the RSA public key (incomplete response)."
+  },
+  "hintAutoSkipped": {
+    "message": "Steam has already rejected the imported mobile authenticator code for this account (error 88), so it will not be auto-submitted. Enter the mobile authenticator code manually, or export and import the maFile again."
+  },
+  "hintTotpWaitBudget": {
+    "message": "A new unused authenticator window requires a {0}-second wait, which exceeds the switch budget. Enter the mobile authenticator code manually."
+  },
+  "hintTotpRejectedAfterWait": {
+    "message": "Steam did not accept the imported authenticator code (error 88: shared_secret does not match the account's current authenticator). Enter the mobile authenticator code manually, or export and import the maFile again."
+  },
+  "hintTotpRejectedBudget": {
+    "message": "Steam did not accept the imported authenticator code (error 88: shared_secret does not match the account's current authenticator). Waiting for another window exceeds the switch budget; enter the mobile authenticator code manually, or export and import the maFile again."
+  },
+  "hintMobileCodeManual": {
+    "message": "Enter the mobile authenticator code (Steam mobile app → shield icon at the bottom right, 5 characters)."
+  },
+  "hintEmailCode": {
+    "message": "A verification code was sent to your{0} email inbox (including spam). Enter the 5-character code."
+  },
+  "pollTokenBudgetExhausted": {
+    "message": "The switch budget ran out while waiting for the authenticator window; the code was not submitted."
+  },
+  "pollNoToken": {
+    "message": "Login polling did not obtain a token{0}{1}"
+  },
+  "pollNoTokenMayConfirm": {
+    "message": " (mobile confirmation may be required)"
+  },
+  "rateLimit429Note": {
+    "message": ": Steam returned HTTP 429; retried once after backoff"
+  },
+  "pollRemoteUnfinished": {
+    "message": "You viewed the sign-in confirmation on your phone but did not approve it (mobile confirmation is required). Approve it and try again."
+  },
+  "pollRemoteTimeout": {
+    "message": "Timed out waiting for mobile confirmation. Tap Confirm in the Steam mobile app and try again."
+  },
+  "finFromPageNoResult": {
+    "message": "The page-context cookie exchange returned no result."
+  },
+  "finFromPageFinalErr": {
+    "message": "finalizelogin (page context): {0}"
+  },
+  "finFromPageIncomplete": {
+    "message": "Incomplete page-context exchange: finalizelogin did not return transfer_info."
+  },
+  "finMissingDomains": {
+    "message": "Incomplete page-context exchange: missing {0}{1}"
+  },
+  "unknownDomain": {
+    "message": "unknown domain"
+  },
+  "failedDomainsSuffix": {
+    "message": "; failed: {0}"
+  },
+  "noMintChannel": {
+    "message": "No cookie-exchange channel is available."
+  },
+  "backendIncomplete": {
+    "message": "Incomplete background exchange: did not cover all login domains{0}"
+  },
+  "transferNotAllowed": {
+    "message": "{0} is not in the allowed transfer domain list; sending refused."
+  },
+  "transferRejected": {
+    "message": "{0} was rejected by Steam: result={1} (HTTP {2})"
+  },
+  "transferHttp": {
+    "message": "{0} HTTP {1}{2}"
+  },
+  "transferLandedSuffix": {
+    "message": " (ended at {0})"
+  },
+  "codeSessionInvalid": {
+    "message": "The sign-in session is no longer valid. Click Switch again."
+  },
+  "auditOk": {
+    "message": "Landed: {0}"
+  },
+  "auditMissing": {
+    "message": "Missing: {0}"
+  },
+  "auditBad": {
+    "message": "Identity mismatch: {0}"
+  },
+  "auditBadItem": {
+    "message": "{0}={1}"
+  },
+  "auditNone": {
+    "message": "No domains to audit"
+  },
+  "pgChanTimeout": {
+    "message": "No response within {0} ms after sending to the persistent script channel"
+  },
+  "pgInjectTimeout": {
+    "message": "No response within {0} ms after script injection"
+  },
+  "pgInjectNoReply": {
+    "message": "Script injection was delivered but the page returned no result"
+  },
+  "refreshNoCache": {
+    "message": "This account has no session cache yet"
+  },
+  "refreshNoToken": {
+    "message": "The session cache has no refresh_token"
+  },
+  "refreshNoSid": {
+    "message": "The account has no SteamID64"
+  },
+  "refreshDead": {
+    "message": "The refresh_token was marked invalid by Steam; skipping renewal and signing in with the password"
+  },
+  "refreshNoResponse": {
+    "message": "The content script did not respond"
+  },
+  "refreshLandingFail": {
+    "message": "The renewal request succeeded, but the login cookies did not land (read identity {0}, expected {1}, {2} cookies captured; {3})"
+  },
+  "refreshRejected": {
+    "message": "Session refresh rejected: {0}"
+  },
+  "refreshInterrupted": {
+    "message": "The renewal request did not finish: {0}"
+  },
+  "contentNoResponse": {
+    "message": "The content script did not respond"
+  },
+  "confirmFailSummary": {
+    "message": "; {0} failed ({1})"
+  },
+  "waitLimitAbort": {
+    "message": "The operation exceeded the {0}-second wait limit and was aborted (not a user cancellation)"
+  }
+}

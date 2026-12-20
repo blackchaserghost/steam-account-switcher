@@ -1,0 +1,872 @@
+{
+  "extName": {
+    "message": "Steam 账户切换助手"
+  },
+  "extShortName": {
+    "message": "Steam切换"
+  },
+  "extDescription": {
+    "message": "在浏览器内快速切换 Steam 网页登录账户，并支持一键确认交易。可导入 maFile 令牌与配置账户密码。"
+  },
+  "actionTitle": {
+    "message": "Steam 账户切换"
+  },
+  "popupTitle": {
+    "message": "Steam 账户切换"
+  },
+  "openSteamStore": {
+    "message": "打开 Steam 商店"
+  },
+  "refresh": {
+    "message": "刷新"
+  },
+  "settings": {
+    "message": "设置"
+  },
+  "codePlaceholder": {
+    "message": "5 位验证码"
+  },
+  "codeAria": {
+    "message": "验证码"
+  },
+  "submit": {
+    "message": "提交"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "tradeConfirm": {
+    "message": "交易确认"
+  },
+  "close": {
+    "message": "关闭"
+  },
+  "selectAll": {
+    "message": "全选"
+  },
+  "refreshList": {
+    "message": "刷新列表"
+  },
+  "allowSelected": {
+    "message": "允许所选"
+  },
+  "denySelected": {
+    "message": "拒绝所选"
+  },
+  "optionsTitle": {
+    "message": "Steam 账户切换助手 - 设置"
+  },
+  "optionsHeading": {
+    "message": "Steam 账户切换助手 · 设置"
+  },
+  "accountsHeading": {
+    "message": "账户列表"
+  },
+  "colAccountName": {
+    "message": "账户名称"
+  },
+  "colPassword": {
+    "message": "密码"
+  },
+  "colTokenStatus": {
+    "message": "令牌状态"
+  },
+  "addAccount": {
+    "message": "＋ 新增账户"
+  },
+  "uploadToken": {
+    "message": "上传令牌"
+  },
+  "saveSettings": {
+    "message": "保存设置"
+  },
+  "unsavedChanges": {
+    "message": "有未保存的修改"
+  },
+  "behaviorHeading": {
+    "message": "行为"
+  },
+  "reloadTabsLabel": {
+    "message": "切换账户后刷新已打开的 Steam 页面"
+  },
+  "restoreOnStartupLabel": {
+    "message": "浏览器启动时恢复上次账户的登录状态"
+  },
+  "keepSessionLabel": {
+    "message": "退出登录时保留服务端会话"
+  },
+  "diagHeading": {
+    "message": "诊断日志"
+  },
+  "refreshLog": {
+    "message": "刷新日志"
+  },
+  "clearLog": {
+    "message": "清空日志"
+  },
+  "diagInitial": {
+    "message": "点「刷新日志」查看。"
+  },
+  "logoutTitle": {
+    "message": "退出登录"
+  },
+  "logoutProcessing": {
+    "message": "正在处理退出登录…"
+  },
+  "logoutLocalDone": {
+    "message": "已按本地退出处理，正在返回页面…"
+  },
+  "logoutHandedToSteam": {
+    "message": "退出登录已交给 Steam 处理。"
+  },
+  "logoutHandingToSteam": {
+    "message": "正在交给 Steam 注销…"
+  },
+  "noAccountsHint": {
+    "message": "还没有账户：点右上角「设置」→「上传令牌」导入 .maFile。"
+  },
+  "currentLogin": {
+    "message": "当前登录"
+  },
+  "usernameLabel": {
+    "message": "用户名：{0}"
+  },
+  "idLabel": {
+    "message": "ID：{0}"
+  },
+  "missingSteamId": {
+    "message": "缺 SteamID64"
+  },
+  "sessionExpiredNote": {
+    "message": " 登录已过期"
+  },
+  "sessionExpiredTitle": {
+    "message": "保存的登录令牌已过期：点「切换」重新领取"
+  },
+  "relogin": {
+    "message": "重新登录"
+  },
+  "switchAccount": {
+    "message": "切换"
+  },
+  "codeButton": {
+    "message": "验证码"
+  },
+  "noSharedSecretTitle": {
+    "message": "该账户未导入 shared_secret，无法生成验证码"
+  },
+  "confirmButton": {
+    "message": "确认"
+  },
+  "noIdentitySecretTitle": {
+    "message": "该账户未导入 identity_secret，无法确认交易"
+  },
+  "missingSteamIdConfirmTitle": {
+    "message": "该账户缺少 SteamID64，无法确认交易"
+  },
+  "needSwitchBeforeConfirm": {
+    "message": "确认前需要先切换到 {0} …"
+  },
+  "switchNotDoneForConfirm": {
+    "message": "还没切换成功（可能需要先输入验证码），切好后再点「确认」"
+  },
+  "notLoggedInNotListed": {
+    "message": "浏览器当前登录的是未收录账户（ID {0}）。"
+  },
+  "notLoggedIn": {
+    "message": "浏览器当前没有登录任何 Steam 账户。"
+  },
+  "expiredSessionsSuffix": {
+    "message": "（{0} 的登录令牌已过期，点该行「切换」可重新领取）"
+  },
+  "switchingTo": {
+    "message": "正在切换到 {0} …"
+  },
+  "reloggingIn": {
+    "message": "正在重新登录 {0} …"
+  },
+  "viaCacheReplay": {
+    "message": "缓存重放"
+  },
+  "viaFullLogin": {
+    "message": "完整登录"
+  },
+  "viaRefresh": {
+    "message": "重新领取登录态"
+  },
+  "switchedToWithSuffix": {
+    "message": "已切换到 {0} ✅（{1}｜耗时 {2}s）"
+  },
+  "switchFailedDefault": {
+    "message": "切换失败"
+  },
+  "switchFailedWith": {
+    "message": "切换失败：{0}"
+  },
+  "emailCodePrompt": {
+    "message": "请输入邮箱验证码"
+  },
+  "mobileCodePrompt": {
+    "message": "请输入手机令牌码"
+  },
+  "enterCode": {
+    "message": "请输入验证码"
+  },
+  "submittingCode": {
+    "message": "正在提交验证码…"
+  },
+  "switchedTo": {
+    "message": "已切换到 {0} ✅"
+  },
+  "codeVerifyFailed": {
+    "message": "验证码校验失败"
+  },
+  "submitFailed": {
+    "message": "提交失败：{0}"
+  },
+  "confirmModalTitle": {
+    "message": "交易确认 · {0}"
+  },
+  "loadingConfirmations": {
+    "message": "正在读取待确认项目…"
+  },
+  "confirmItemDefault": {
+    "message": "确认"
+  },
+  "creatorId": {
+    "message": "创建者 ID：{0}"
+  },
+  "loadConfirmationsFailed": {
+    "message": "读取待确认项目失败"
+  },
+  "readFailed": {
+    "message": "读取失败：{0}"
+  },
+  "noPendingConfirmations": {
+    "message": "没有待确认的项目 ✅"
+  },
+  "selectItemAria": {
+    "message": "选择 {0}"
+  },
+  "kindTrade": {
+    "message": "交易报价"
+  },
+  "kindMarket": {
+    "message": "市场上架"
+  },
+  "kindAccount": {
+    "message": "账号变更"
+  },
+  "kindOther": {
+    "message": "其他"
+  },
+  "allow": {
+    "message": "允许"
+  },
+  "deny": {
+    "message": "拒绝"
+  },
+  "denyingSelected": {
+    "message": "正在拒绝所选…"
+  },
+  "allowingSelected": {
+    "message": "正在允许所选…"
+  },
+  "allowedCount": {
+    "message": "已允许 {0} 条 ✅"
+  },
+  "deniedCount": {
+    "message": "已拒绝 {0} 条 ✅"
+  },
+  "noItemsLeft": {
+    "message": "列表里已经没有这些条目了（可能已被处理）"
+  },
+  "failed": {
+    "message": "失败"
+  },
+  "partialFailed": {
+    "message": "部分失败（成功 {0}/{1}）：{2}"
+  },
+  "operationFailed": {
+    "message": "操作失败"
+  },
+  "operationFailedWith": {
+    "message": "操作失败：{0}"
+  },
+  "codeNotSupported": {
+    "message": "该账户未导入 shared_secret，无法生成动态码"
+  },
+  "codeCopied": {
+    "message": "已复制动态码：{0}（剩 {1} 秒）"
+  },
+  "codeWithRemaining": {
+    "message": "动态码：{0}（剩 {1} 秒）"
+  },
+  "codeWithRemainingCopyFailed": {
+    "message": "动态码：{0}（剩 {1} 秒，复制失败，请手动复制）"
+  },
+  "getCodeFailed": {
+    "message": "获取验证码失败：{0}"
+  },
+  "refreshed": {
+    "message": "已刷新 ✅"
+  },
+  "refreshFailed": {
+    "message": "刷新失败：{0}"
+  },
+  "selectDenyItems": {
+    "message": "请先勾选要拒绝的项目"
+  },
+  "confirmDenyPrompt": {
+    "message": "拒绝以下 {0} 条？\n\n{1}"
+  },
+  "selectAllowItems": {
+    "message": "请先勾选要允许的项目"
+  },
+  "bulkAccountBlocked": {
+    "message": "选中的条目里有「账号变更」（改手机号/邮箱/密码等），这类确认不能批量放行，请逐条点「允许」"
+  },
+  "tradeWarning": {
+    "message": "\n\n⚠️ 其中包含交易报价：允许后物品会真的被交易出去。"
+  },
+  "confirmAllowPrompt": {
+    "message": "允许以下 {0} 条？\n\n{1}{2}"
+  },
+  "loginCancelled": {
+    "message": "已取消登录"
+  },
+  "loadFailed": {
+    "message": "加载失败：{0}"
+  },
+  "subParen": {
+    "message": "（{0}）"
+  },
+  "describedItem": {
+    "message": "· [{0}] {1}{2}"
+  },
+  "metaLoginName": {
+    "message": "登录名：{0}"
+  },
+  "dragHandleTitle": {
+    "message": "拖动改变顺序（也可聚焦后按 Alt+↑ / Alt+↓）"
+  },
+  "dragHandleAria": {
+    "message": "拖动「{0}」调整顺序"
+  },
+  "unnamed": {
+    "message": "未命名"
+  },
+  "accountNamePlaceholder": {
+    "message": "账户名称"
+  },
+  "accountNameAria": {
+    "message": "账户名称"
+  },
+  "accountPasswordAria": {
+    "message": "账户密码"
+  },
+  "passwordSaved": {
+    "message": "密码已保存"
+  },
+  "passwordNotSaved": {
+    "message": "未保存密码"
+  },
+  "tokenUploaded": {
+    "message": "令牌已上传 ✅"
+  },
+  "tokenPendingClear": {
+    "message": "令牌待清除"
+  },
+  "tokenNotUploaded": {
+    "message": "令牌未上传 ❌"
+  },
+  "copyRecovery": {
+    "message": "复制恢复代码"
+  },
+  "copyRecoveryHint": {
+    "message": "需要重新上传 .maFile 才能补上恢复代码"
+  },
+  "noRecoveryCode": {
+    "message": "没有可复制的恢复代码"
+  },
+  "copied": {
+    "message": "已复制"
+  },
+  "copiedRecoveryCode": {
+    "message": "已复制 {0} 的令牌恢复代码"
+  },
+  "copyFailedClipboard": {
+    "message": "复制失败，请检查浏览器剪贴板权限"
+  },
+  "exportMaFile": {
+    "message": "导出 .maFile"
+  },
+  "exportMaHint": {
+    "message": "需要重新上传 .maFile 才能导出"
+  },
+  "noMaFileToExport": {
+    "message": "没有可导出的 .maFile"
+  },
+  "exportedFile": {
+    "message": "已导出 {0}"
+  },
+  "deleteToken": {
+    "message": "删除令牌"
+  },
+  "deleteTokenTitle": {
+    "message": "清除该账户的 shared_secret / identity_secret / refresh_token 与 .maFile 底稿"
+  },
+  "tokenMarkedDeleted": {
+    "message": "已标记删除令牌"
+  },
+  "deleteAccountTitle": {
+    "message": "删除该账户"
+  },
+  "deleteAccountAria": {
+    "message": "删除账户 {0}"
+  },
+  "deleteAccountConfirm": {
+    "message": "删除账户「{0}」？\n\n保存后会同时清除它的令牌与本机会话缓存。"
+  },
+  "noAccountsSettings": {
+    "message": "暂无账户：点「新增账户」手动添加，或用「上传令牌」导入 .maFile。"
+  },
+  "atLeastOneAccount": {
+    "message": "至少保留一个账户"
+  },
+  "emptyAccountName": {
+    "message": "有账户名称为空：请填写名称，或删掉那一行再保存（空名行保存会被丢弃）"
+  },
+  "duplicateAccountName": {
+    "message": "账户名称重复：{0}（重名会导致切换时认错账户）"
+  },
+  "deleteAccountsConfirm": {
+    "message": "以下账户将被删除（连同令牌与会话缓存）：\n{0}\n\n确定继续？"
+  },
+  "saveFailed": {
+    "message": "保存失败"
+  },
+  "savedOk": {
+    "message": "已保存 ✅"
+  },
+  "savedOkDeleted": {
+    "message": "已保存 ✅（已删除 {0} 个账户）"
+  },
+  "noMaFilesSelected": {
+    "message": "未选择 .maFile 文件"
+  },
+  "parsingFiles": {
+    "message": "正在解析 {0} 个令牌文件…"
+  },
+  "parsedTokens": {
+    "message": "已解析 {0} 个令牌"
+  },
+  "parseFailed": {
+    "message": "失败 {0} 个（{1}）"
+  },
+  "noImportableTokens": {
+    "message": "没有可导入的令牌"
+  },
+  "noLogs": {
+    "message": "暂无日志（这通常是好事）。"
+  },
+  "reading": {
+    "message": "读取中…"
+  },
+  "saveFailedWith": {
+    "message": "保存失败：{0}"
+  },
+  "uploadFailedWith": {
+    "message": "上传失败：{0}"
+  },
+  "loadFailedWith": {
+    "message": "加载失败：{0}"
+  },
+  "confirmNeedsCommunity": {
+    "message": "确认需要在 steamcommunity.com 页面里执行，正在切换过去…"
+  },
+  "cryptoNotLoaded": {
+    "message": "加密模块未加载（steam.js 未注入），请重载扩展后重试"
+  },
+  "missingConfirmCreds": {
+    "message": "该账户缺少 steam_id / identity_secret，无法确认交易"
+  },
+  "loadListHttpFailed": {
+    "message": "读取确认列表失败：HTTP {0}"
+  },
+  "loadListFailedWith": {
+    "message": "读取确认列表失败：{0}"
+  },
+  "notLoggedInSwitch": {
+    "message": "未登录，请先切换到该账户"
+  },
+  "loadListFailed": {
+    "message": "读取确认列表失败"
+  },
+  "noConfirmItems": {
+    "message": "未指定要处理的确认条目，已拒绝执行"
+  },
+  "itemsGone": {
+    "message": "列表里已经没有这些条目了（可能已被处理）"
+  },
+  "steamRejectedItem": {
+    "message": "Steam 未接受这一条（HTTP {0}，响应里没有原因）"
+  },
+  "cancelled": {
+    "message": "已取消"
+  },
+  "networkError": {
+    "message": "网络异常：{0}"
+  },
+  "unknownError": {
+    "message": "未知错误"
+  },
+  "pgMissingApis": {
+    "message": "缺少 tabs/scripting 接口，无法在页面上下文换取 cookie"
+  },
+  "pgCannotOpenStore": {
+    "message": "无法打开 store.steampowered.com 页面：{0}"
+  },
+  "pgCannotOpenStorePlain": {
+    "message": "无法打开 store.steampowered.com 页面"
+  },
+  "pgExecFailed": {
+    "message": "页面上下文执行失败：{0}"
+  },
+  "noResult": {
+    "message": "没有返回结果"
+  },
+  "switchingAnother": {
+    "message": "正在切换另一个账户，请等它完成后再试"
+  },
+  "accountNotFound": {
+    "message": "未找到账户 {0}"
+  },
+  "accountNoLogin": {
+    "message": "该账户既没有密码也没有令牌，无法登录；请在设置里填写密码"
+  },
+  "accountNoPasswordToken": {
+    "message": "该账户没有密码（只导入了令牌），也没有可用于续期的 refresh_token。请先在 Steam 官网手动登录一次，或到设置里补填密码"
+  },
+  "replayFailedMsg": {
+    "message": "写回 {0}，读到身份 {1}；{2}"
+  },
+  "replayDone": {
+    "message": "完成"
+  },
+  "replayFailItems": {
+    "message": "{0} 项失败"
+  },
+  "identityEmpty": {
+    "message": "空"
+  },
+  "budgetBeforeRenew": {
+    "message": "10 秒预算用完，卡在「重新领取」之前（承载页面占满了时间）"
+  },
+  "budgetAtRenew": {
+    "message": "10 秒预算用完，卡在「重新领取」这一步{0}"
+  },
+  "budgetReason": {
+    "message": "，原因：{0}"
+  },
+  "rateLimitCooldown": {
+    "message": "Steam 限流冷却中：还需等 {0} 秒再登录，冷却期内不发起密码登录"
+  },
+  "silentLoginFailedPrefix": {
+    "message": "静默登录失败：{0}"
+  },
+  "sessionNoReturn": {
+    "message": "静默登录未返回会话"
+  },
+  "refreshNoteSuffix": {
+    "message": "（先前没能重新领取登录态：{0}）"
+  },
+  "sidMissingAfterLogin": {
+    "message": "登录收尾完成了，但 Steam 没有返回账户身份（steamID64 为空），无法确认登的是谁，已回滚"
+  },
+  "noLoginCookiesAfter": {
+    "message": "登录成功但没能读到登录 cookie，请检查扩展的 cookies 权限后重试"
+  },
+  "readbackMismatch": {
+    "message": "cookie 回读校验不一致（期望 {0}，实际 {1}），已回滚"
+  },
+  "partialDomains": {
+    "message": "登录 cookie 只在部分域落地（{0}），已回滚"
+  },
+  "noLoginCookiesAfterCode": {
+    "message": "登录成功但没能读到登录 cookie，请检查扩展的 cookies 权限"
+  },
+  "codeSessionExpired": {
+    "message": "登录会话已过期，请重新点「切换」"
+  },
+  "submitCodeFailed": {
+    "message": "提交验证码失败：{0}"
+  },
+  "codeLoginSidMissing": {
+    "message": "输码登录完成了，但 Steam 没有返回账户身份（steamID64 为空），已回滚"
+  },
+  "confirmMissingCreds": {
+    "message": "该账户缺少 steam_id / identity_secret"
+  },
+  "confirmLoadListHttp": {
+    "message": "读取确认列表失败：HTTP {0}"
+  },
+  "confirmLoadListFailedWith": {
+    "message": "读取确认列表失败：{0}"
+  },
+  "confirmLoadListFailed": {
+    "message": "读取确认列表失败"
+  },
+  "confirmNoItems": {
+    "message": "未指定要处理的确认条目，已拒绝执行"
+  },
+  "confirmItemsGone": {
+    "message": "列表里已经没有这些条目了"
+  },
+  "confirmNotAcceptedNoReason": {
+    "message": "Steam 未接受这一条（HTTP {0}，响应里没有原因）"
+  },
+  "unknownReason": {
+    "message": "未知原因"
+  },
+  "communityNotReadyRetrySwitch": {
+    "message": "社区域未就绪，请重试或先切换账户"
+  },
+  "communityNotReadyRetry": {
+    "message": "社区域未就绪，请重试"
+  },
+  "confirmFailedWith": {
+    "message": "确认失败：{0}"
+  },
+  "noResponse": {
+    "message": "无响应"
+  },
+  "switchToBeforeConfirm": {
+    "message": "请先切换到 {0} 再确认"
+  },
+  "confirmFailed": {
+    "message": "确认失败"
+  },
+  "unknown": {
+    "message": "未知"
+  },
+  "fallbackConfirmFailed": {
+    "message": "{0}（后台直连也失败：{1}）"
+  },
+  "dupAccountServer": {
+    "message": "账户名称重复：{0}"
+  },
+  "noSavedMaFile": {
+    "message": "没有保存过 .maFile"
+  },
+  "errFinalize403": {
+    "message": "Steam 拒绝了这次登录收尾（403）：多半是浏览器里还留着别的账户的登录 cookie。再点一次「切换」通常就好；仍不行就先在浏览器里退出 Steam 登录再切"
+  },
+  "errFinalize15": {
+    "message": "这个账户保存的登录凭据已被 Steam 吊销或过期，需要重新用密码登录一次：{0}"
+  },
+  "errTotpMismatch": {
+    "message": "Steam 不接受该账户导入的手机令牌码（error 88）：保存的 shared_secret 与该账户当前手机令牌不一致，请重新导出 maFile 导入，或手输手机令牌码登录；手输成功后自动提交会恢复"
+  },
+  "errTotpWindow": {
+    "message": "要等下一个 30 秒令牌窗口才能自动提交，超出本次切换预算；请手输手机令牌码"
+  },
+  "errWaitLimit": {
+    "message": "本次登录超出等待上限已中止，请重新点「切换」"
+  },
+  "errRateLimited": {
+    "message": "Steam 限流了：短时间内登录尝试太多，请等几分钟再试（后台自动续期也已暂停退避）"
+  },
+  "errError88": {
+    "message": "Steam 拒绝了这次提交的手机令牌码（error 88）：保存的 shared_secret 与该账户当前手机令牌不一致，请重新导出 maFile 导入，或手输手机令牌码"
+  },
+  "errEmailCode": {
+    "message": "邮箱验证码不对，请重新输入（注意区分大小写，10 分钟内有效）"
+  },
+  "errHttp": {
+    "message": "无法连上 Steam 或返回异常内容（可能是网络不通、Steam++ 未开、或被拦截页替换）：{0}"
+  },
+  "errNetwork": {
+    "message": "无法连上 Steam（网络不通或 Steam++ 未开），请检查网络/加速器后重试"
+  },
+  "errIncomplete": {
+    "message": "登录 cookie 没有覆盖全部 Steam 域，本次切换已取消并回滚，请重试：{0}"
+  },
+  "errNoSecret": {
+    "message": "该账户未上传令牌，无法自动登录"
+  },
+  "errPasswordTooLong": {
+    "message": "该账户密码过长，Steam 不接受"
+  },
+  "errAccessToken": {
+    "message": "登录被 Steam 拒绝（可能是密码错误或账户需人机验证），请检查密码后重试：{0}"
+  },
+  "errLoginApi": {
+    "message": "Steam 登录接口返回错误（可能是密码错误或账户被限制），请检查密码：{0}"
+  },
+  "errRsa": {
+    "message": "获取 Steam 加密公钥失败，请重试"
+  },
+  "errLoginDefault": {
+    "message": "登录失败，请查看账户设置"
+  },
+  "passwordTooLong": {
+    "message": "密码过长（超过 Steam RSA 密钥可容纳长度）"
+  },
+  "sharedSecretInvalid": {
+    "message": "shared_secret 不是有效的 base64"
+  },
+  "finalizeReqFailed": {
+    "message": "finalizelogin 请求失败：{0}"
+  },
+  "finalizeNotJson": {
+    "message": "finalizelogin 返回的不是 JSON"
+  },
+  "finalizeNoTransfers": {
+    "message": "finalizelogin 没有返回 transfer_info"
+  },
+  "allTransfersFailed": {
+    "message": "所有 transfer 都失败：{0}"
+  },
+  "loginResponseNoClientId": {
+    "message": "Steam 登录接口响应不完整（缺少 client_id，接口字段可能已变更）"
+  },
+  "loginResponseNoRequestId": {
+    "message": "Steam 登录接口响应不完整（缺少 request_id，接口字段可能已变更）"
+  },
+  "rsaKeyIncomplete": {
+    "message": "获取 RSA 公钥失败（响应不完整）"
+  },
+  "hintAutoSkipped": {
+    "message": "该账户导入的手机令牌码已被 Steam 拒绝过（error 88），本次不再自动提交；请手输手机令牌码，或重新导出 maFile 导入"
+  },
+  "hintTotpWaitBudget": {
+    "message": "要等 {0} 秒才能换一个未被使用的令牌窗口，超出本次切换预算；请手输手机令牌码"
+  },
+  "hintTotpRejectedAfterWait": {
+    "message": "导入的令牌码没被 Steam 接受（error 88：shared_secret 与账户当前手机令牌不一致），请输入手机令牌码，或重新导出 maFile 导入"
+  },
+  "hintTotpRejectedBudget": {
+    "message": "导入的令牌码没被 Steam 接受（error 88：shared_secret 与账户当前手机令牌不一致）；换窗口等待超出本次切换预算，请手输手机令牌码，或重新导出 maFile 导入"
+  },
+  "hintMobileCodeManual": {
+    "message": "请输入手机令牌码（Steam 手机 App → 右下角盾牌图标，5 位）"
+  },
+  "hintEmailCode": {
+    "message": "验证码已发到你的{0}邮箱（含垃圾箱），请输入 5 位验证码"
+  },
+  "pollTokenBudgetExhausted": {
+    "message": "等待令牌窗口时本次切换预算用尽，令牌码未能提交"
+  },
+  "pollNoToken": {
+    "message": "登录轮询未获得令牌{0}{1}"
+  },
+  "pollNoTokenMayConfirm": {
+    "message": "（可能需要手机确认）"
+  },
+  "rateLimit429Note": {
+    "message": "：Steam 返回 HTTP 429，已退避重试一次"
+  },
+  "pollRemoteUnfinished": {
+    "message": "检测到你在手机上查看了登录确认，但未完成确认（需要手机端确认登录），请确认后重试"
+  },
+  "pollRemoteTimeout": {
+    "message": "等待手机端确认登录超时，请在 Steam 手机 App 里点「确认」后重试"
+  },
+  "finFromPageNoResult": {
+    "message": "页面上下文换取 cookie 没有返回结果"
+  },
+  "finFromPageFinalErr": {
+    "message": "finalizelogin（页面上下文）：{0}"
+  },
+  "finFromPageIncomplete": {
+    "message": "页面上下文换取不完整：finalizelogin 没有返回 transfer_info"
+  },
+  "finMissingDomains": {
+    "message": "页面上下文换取不完整：缺 {0}{1}"
+  },
+  "unknownDomain": {
+    "message": "未知域"
+  },
+  "failedDomainsSuffix": {
+    "message": "；失败 {0}"
+  },
+  "noMintChannel": {
+    "message": "没有可用的换取通道"
+  },
+  "backendIncomplete": {
+    "message": "后台换取不完整：没有覆盖全部登录域{0}"
+  },
+  "transferNotAllowed": {
+    "message": "{0} 不在允许的 transfer 域内，已拒绝发送"
+  },
+  "transferRejected": {
+    "message": "{0} 被 Steam 拒收：result={1}（HTTP {2}）"
+  },
+  "transferHttp": {
+    "message": "{0} HTTP {1}{2}"
+  },
+  "transferLandedSuffix": {
+    "message": "（最终停在 {0}）"
+  },
+  "codeSessionInvalid": {
+    "message": "登录会话已失效，请重新点「切换」"
+  },
+  "auditOk": {
+    "message": "已落地 {0}"
+  },
+  "auditMissing": {
+    "message": "缺 {0}"
+  },
+  "auditBad": {
+    "message": "身份不符 {0}"
+  },
+  "auditBadItem": {
+    "message": "{0}={1}"
+  },
+  "auditNone": {
+    "message": "没有可核对的域"
+  },
+  "pgChanTimeout": {
+    "message": "常驻脚本通道投递后 {0}ms 仍没有返回结果"
+  },
+  "pgInjectTimeout": {
+    "message": "注入投递后 {0}ms 仍没有返回结果"
+  },
+  "pgInjectNoReply": {
+    "message": "注入已投递但页面没有回结果"
+  },
+  "refreshNoCache": {
+    "message": "这个账户还没有会话缓存"
+  },
+  "refreshNoToken": {
+    "message": "会话缓存里没有 refresh_token"
+  },
+  "refreshNoSid": {
+    "message": "账户没有 SteamID64"
+  },
+  "refreshDead": {
+    "message": "refresh_token 已被 Steam 标记失效，跳过续期直接密码登录"
+  },
+  "refreshNoResponse": {
+    "message": "内容脚本无响应"
+  },
+  "refreshLandingFail": {
+    "message": "续期请求返回成功，但登录 cookie 没有真正落地（读到身份 {0}，期望 {1}，共抓到 {2} 条；{3}）"
+  },
+  "refreshRejected": {
+    "message": "续期被拒绝：{0}"
+  },
+  "refreshInterrupted": {
+    "message": "续期请求没跑完：{0}"
+  },
+  "contentNoResponse": {
+    "message": "content script 未响应"
+  },
+  "confirmFailSummary": {
+    "message": "；失败 {0} 条（{1}）"
+  },
+  "waitLimitAbort": {
+    "message": "本次操作超出 {0} 秒等待上限，已中止（不是用户取消）"
+  }
+}

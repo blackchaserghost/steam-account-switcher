@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare signing key
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          if [ -z "$CRX_PRIVATE_KEY" ]; then
+            echo "::error::Repository secret CRX_PRIVATE_KEY is not configured"
+            exit 1
+          fi
+          mkdir -p keys
+          printf '%s' "$CRX_PRIVATE_KEY" | base64 -d > keys/steam-switcher-signing.pem
+          chmod 600 keys/steam-switcher-signing.pem
+      - name: Run tests
+        run: node tests/run-tests.mjs
+      - name: Build CRX
+        run: node crx.mjs
+      - name: Build release zip
+        run: node pack.mjs
+      - name: Build Edge store package
+        run: node scripts/make-store-zip.mjs
+      - name: Resolve version and tag
+        id: meta
+        run: |
+          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8')).version)")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="v$VERSION"; else TAG="${{ github.ref_name }}"; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-package
+          path: |
+            Steam-Switcher-v${{ steps.meta.outputs.version }}.crx
+            Steam账户切换助手_v${{ steps.meta.outputs.version }}_*.zip
+            Steam-Switcher-v${{ steps.meta.outputs.version }}-store.zip
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          NOTES="Steam账户切换助手 v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "Steam-Switcher-v$VERSION.crx" Steam账户切换助手_v${VERSION}_*.zip "Steam-Switcher-v$VERSION-store.zip" --clobber
+          else
+            gh release create "$TAG" "Steam-Switcher-v$VERSION.crx" Steam账户切换助手_v${VERSION}_*.zip "Steam-Switcher-v$VERSION-store.zip" --title "v$VERSION" --notes "$NOTES"
+          fi
+
+  publish-edge:
+    needs: build
+    uses: ./.github/workflows/edge-publish.yml
+    with:
+      version: ${{ needs.build.outputs.version }}
+    secrets: inherit
