@@ -40,7 +40,6 @@ const COOKIE_NAMES = ['steamLoginSecure', 'sessionid', 'steamRefresh_steam'];
 // steam.tv 也是登录态的一份子：登录收尾的 transfer 会给它发一次 settoken（manifest 里有该域权限）。
 // 不把它列进来，那个域就会永久停在旧账户上，而且回读/校验都看不到它。
 const COOKIE_FILTERS = [{ domain: 'steampowered.com' }, { domain: 'steamcommunity.com' }, { domain: 'steam.tv' }];
-const STEAM_TAB_RE = /(store\.steampowered\.com|steamcommunity\.com)/;
 // 只包含我们真正有 host 权限的域：没有权限时 tab.url 读不到，
 // 把 help./partner. 写进来只会让人误以为它们会被刷新。
 const STEAM_ANY_RE = /(store\.steampowered\.com|steamcommunity\.com|help\.steampowered\.com)/;
@@ -671,16 +670,6 @@ async function communityHasLogin(sid) {
   } catch (e) { return false; }
 }
 
-// 清理所有登录态 cookie（切换前调用，避免旧账户 cookie 与新账户并存）
-// 说明：Chrome 的 cookies.remove({url,name}) 会用 CookieDeletionFilter(url,name) 删除「该 URL 能收到的
-// 全部同名 cookie」（域 cookie + host-only 都删），而 cookies.getAll({domain}) 只返回扩展有域权限的 cookie
-// （我们的 host_permissions 只覆盖具体子域，拿不到 .steampowered.com 这类父域 cookie），
-// 所以这里以「按 URL 显式删除」为主，getAll 仅做兜底清扫。
-const CLEAR_URLS = [
-  'https://store.steampowered.com/', 'https://steamcommunity.com/',
-  'https://login.steampowered.com/', 'https://checkout.steampowered.com/',
-  'https://help.steampowered.com/', 'https://steam.tv/'
-];
 // 列出 jar 里现存的登录 cookie（三种过滤域并发，按 name|domain|path 去重）。
 // 旧实现用 6 个 url × 3 个名字逐个 cookies.get 快照、逐个 remove 清空：其中绝大多数本来就不存在，
 // 每次切换白付十几个 IPC，而缓存重放整条路径只有 200ms 左右，这些空转占比不小。
@@ -841,15 +830,6 @@ async function localLogout() {
   });
 }
 
-// 快照当前登录态 cookie，供校验失败时回滚
-// 注意：每个 url+name 只可能取回一个 cookie（Chrome 的 cookies.get 语义），
-// 正常情况下清理后每个 key 也只有一份，够用于回滚。
-// 快照 = jar 里现存的登录 cookie 全量清单。原来按 6 个 url × 3 个名字逐个 get（18 次 IPC），
-// 而 Chrome 的 cookies.get 每个 url+name 只回一份，同名域 cookie 与 host-only 两份时会漏掉一份；
-// 改成一次列出全部，既快又完整。
-async function snapshotAuthCookies(list) {
-  return Array.isArray(list) ? list.slice() : await listAuthCookies();
-}
 // ---------- cookie 写入地址映射（1.0.2 修复） ----------
 // Chrome 有两条硬规则（真机探针实测，mock 里也照此模拟）：
 //   1) chrome.cookies.set 的 url 必须落在扩展的 host_permissions 内，否则抛

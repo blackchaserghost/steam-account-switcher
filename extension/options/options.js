@@ -61,7 +61,6 @@ function markDirty(on) {
 // 纯函数：可被测试直接调用
 function validateAccountRows(rows) {
   const list = Array.isArray(rows) ? rows : [];
-  if (!list.length) return { ok: false, msg: tr('atLeastOneAccount') };
   const seen = new Set();
   for (const r of list) {
     const name = String((r && r.name) || '').trim();

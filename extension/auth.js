@@ -1398,12 +1398,9 @@
   }
 
   g.SteamAuth = {
-    webLogin, submitGuardCode, totp, jwtExp, renewViaRefreshToken, finalizeLogin, validateBeginResp, mintCookies, pollForTokens,
-    nextUsableTotpStep, totpStepAt, totpPlan, totpRetryDefer,
-    decodeRsaResp, decodeBeginResp, decodePollResp, machineIdFor, hexToBytes,
-    rsaKeyFor, forgetRsaKey, prefetchRsaKey,
+    webLogin, submitGuardCode, totp, jwtExp, renewViaRefreshToken, finalizeLogin, mintCookies, pollForTokens,
+    totpPlan, totpRetryDefer, prefetchRsaKey,
     mobileLogin, submitMobileCode, addAuthenticator, finalizeAddAuthenticator,
-    removeAuthenticatorStart, removeAuthenticatorContinue, tfCall, serverNowSec, windowWaitSeconds,
-    encodeAddAuthReq, encodeFinalizeAuthReq, encodeRemoveContinueReq, decodeAddAuthResp
+    removeAuthenticatorStart, removeAuthenticatorContinue, windowWaitSeconds
   };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -308,9 +308,6 @@
   "codeCopied": {
     "message": "已复制动态码：{0}（剩 {1} 秒）"
   },
-  "codeWithRemaining": {
-    "message": "动态码：{0}（剩 {1} 秒）"
-  },
   "codeWithRemainingCopyFailed": {
     "message": "动态码：{0}（剩 {1} 秒，复制失败，请手动复制）"
   },
@@ -440,9 +437,6 @@
   "noAccountsSettings": {
     "message": "暂无账户：点「新增账户」手动添加，或用「上传令牌」导入 .maFile。"
   },
-  "atLeastOneAccount": {
-    "message": "至少保留一个账户"
-  },
   "emptyAccountName": {
     "message": "有账户名称为空：请填写名称，或删掉那一行再保存（空名行保存会被丢弃）"
   },
@@ -511,12 +505,6 @@
   },
   "loadListFailed": {
     "message": "读取确认列表失败"
-  },
-  "noConfirmItems": {
-    "message": "未指定要处理的确认条目，已拒绝执行"
-  },
-  "itemsGone": {
-    "message": "列表里已经没有这些条目了（可能已被处理）"
   },
   "steamRejectedItem": {
     "message": "Steam 未接受这一条（HTTP {0}，响应里没有原因）"
@@ -905,15 +893,6 @@
   "linkWorking": {
     "message": "正在与 Steam 通信…"
   },
-  "linkHintEmailSent": {
-    "message": "激活码已发送到账户邮箱，请输入收到的激活码"
-  },
-  "linkHintSmsSent": {
-    "message": "激活码已通过短信发送到 {0}，请输入收到的激活码"
-  },
-  "linkHintMigrateSent": {
-    "message": "验证码已发送到账户邮箱，请输入验证码以迁移令牌"
-  },
   "linkNeedPhone": {
     "message": "该账户尚未绑定手机号，无法添加令牌。请先在 Steam 绑定手机号。"
   },
@@ -949,6 +928,15 @@
   },
   "linkFinalizeFailed": {
     "message": "令牌激活未完成，请重新登录后再试。"
+  },
+  "linkEmailSent": {
+    "message": "激活码已发送到账户邮箱，请输入收到的激活码"
+  },
+  "linkSmsSent": {
+    "message": "激活码已通过短信发送到 {0}，请输入收到的激活码"
+  },
+  "linkMigrateSent": {
+    "message": "验证码已发送到账户邮箱，请输入验证码以迁移令牌"
   },
   "linkMigrateFailed": {
     "message": "令牌迁移失败，请重新输入验证码或重新开始。"

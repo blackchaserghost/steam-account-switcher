@@ -141,7 +141,6 @@ header {
 .acc .buttons button[disabled] { opacity: .45; cursor: not-allowed; }
 .acc .buttons button:disabled:hover,
 .acc .buttons button[disabled]:hover { background: var(--btn); }
-.footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: center; }
 
 /* ---------- 交易确认弹窗 ---------- */
 .modal {

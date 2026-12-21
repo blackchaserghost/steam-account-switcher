@@ -36,7 +36,6 @@
 
   const HOST = location.hostname || '';
   const IS_COMMUNITY = /(^|\.)steamcommunity\.com$/i.test(HOST);
-  const IS_STORE = /(^|\.)store\.steampowered\.com$/i.test(HOST);
 
   // 时钟偏移（秒）：后台算好放进消息里；拿不到就按 0 处理
   function nowWithOffset(offsetSec) {

@@ -1,6 +1,6 @@
 // scripts/make-store-zip.mjs — 生成 Microsoft Edge Add-ons 商店提交包（纯 Node，无依赖）
 // manifest.json 位于 zip 根，输出 Steam-Switcher-v{version}_{stamp}.zip
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'fs';
 import { deflateRawSync } from 'zlib';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -99,3 +99,14 @@ const outPath = path.join(ROOT, outName);
 writeFileSync(outPath, zip);
 console.log('已生成 ' + outName + '（' + entries.length + ' 个条目，' + statSync(outPath).size + ' 字节）');
 if (!entries.some((e) => e.name === 'manifest.json')) { console.error('商店包缺少根目录 manifest.json'); process.exit(1); }
+
+// 根目录只保留本次生成的包，其余 Steam-Switcher-v*.zip 移入 archive 留档
+const ARCHIVE_DIR = path.join(ROOT, 'archive');
+for (const name of readdirSync(ROOT).sort()) {
+  if (name === outName || !/^Steam-Switcher-v.+\.zip$/.test(name)) continue;
+  const src = path.join(ROOT, name);
+  if (!statSync(src).isFile()) continue;
+  mkdirSync(ARCHIVE_DIR, { recursive: true });
+  renameSync(src, path.join(ARCHIVE_DIR, name));
+  console.log('已归档 ' + name);
+}

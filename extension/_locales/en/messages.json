@@ -308,9 +308,6 @@
   "codeCopied": {
     "message": "Code copied: {0} ({1}s left)"
   },
-  "codeWithRemaining": {
-    "message": "Code: {0} ({1}s left)"
-  },
   "codeWithRemainingCopyFailed": {
     "message": "Code: {0} ({1}s left · copy failed, copy it manually)"
   },
@@ -440,9 +437,6 @@
   "noAccountsSettings": {
     "message": "No accounts yet: click Add account or use Upload authenticator to import a .maFile."
   },
-  "atLeastOneAccount": {
-    "message": "Keep at least one account"
-  },
   "emptyAccountName": {
     "message": "An account name is empty: fill it in or remove that row before saving (empty rows are dropped on save)."
   },
@@ -511,12 +505,6 @@
   },
   "loadListFailed": {
     "message": "Failed to load confirmations"
-  },
-  "noConfirmItems": {
-    "message": "No confirmation items were specified; nothing was executed."
-  },
-  "itemsGone": {
-    "message": "These items are no longer in the list (they may already have been processed)."
   },
   "steamRejectedItem": {
     "message": "Steam did not accept this item (HTTP {0}, no reason in the response)."
@@ -905,15 +893,6 @@
   "linkWorking": {
     "message": "Communicating with Steam…"
   },
-  "linkHintEmailSent": {
-    "message": "An activation code has been sent to the account email. Enter the activation code."
-  },
-  "linkHintSmsSent": {
-    "message": "An activation code has been sent by SMS to {0}. Enter the activation code."
-  },
-  "linkHintMigrateSent": {
-    "message": "A verification code has been sent to the account email. Enter the code to migrate the authenticator."
-  },
   "linkNeedPhone": {
     "message": "This account has no phone number linked. Link a phone number in Steam first."
   },
@@ -949,6 +928,15 @@
   },
   "linkFinalizeFailed": {
     "message": "The authenticator activation did not complete. Sign in again and retry."
+  },
+  "linkEmailSent": {
+    "message": "An activation code has been sent to the account email. Enter the activation code."
+  },
+  "linkSmsSent": {
+    "message": "An activation code has been sent by SMS to {0}. Enter the activation code."
+  },
+  "linkMigrateSent": {
+    "message": "A verification code has been sent to the account email. Enter the code to migrate the authenticator."
   },
   "linkMigrateFailed": {
     "message": "The authenticator migration failed. Enter the code again or start over."
