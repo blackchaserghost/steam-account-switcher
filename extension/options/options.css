@@ -228,13 +228,15 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   select { font-size: 16px; padding: 8px 10px; }
   button { font-size: 13px; padding: 8px 12px; }
   .acc-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
-  .acc-row button.drag-handle { flex: 0 0 34px; width: 34px; height: 34px; }
-  .acc-row .name-cell { flex: 1 1 160px; min-width: 0; }
-  .acc-row input[data-field="password"] { flex: 1 1 100%; }
-  .acc-row .token-status { flex: 1 1 100%; justify-content: flex-start; white-space: normal; }
-  .acc-row button:not(.danger) { padding: 8px 10px; }
-  .acc-row > button:not(.drag-handle) { flex: 1 1 auto; min-height: 36px; }
-  .acc-row > button.danger { flex: 0 0 40px; }
+  /* 第 1 行：把手 + 账户 + 密码 */
+  .acc-row button.drag-handle { order: 1; flex: 0 0 34px; width: 34px; height: 34px; }
+  .acc-row .name-cell { order: 2; flex: 1 1 0; min-width: 0; }
+  .acc-row input[data-field="password"] { order: 3; flex: 1 1 0; min-width: 0; }
+  /* 第 2 行：令牌状态靠右 */
+  .acc-row .token-status { order: 4; flex: 1 1 100%; justify-content: flex-end; }
+  /* 第 3 行：复制恢复代码、导出 .maFile、删除令牌、删除图标 */
+  .acc-row > button:not(.drag-handle) { order: 6; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 8px 6px; white-space: normal; line-height: 1.25; }
+  .acc-row > button.danger { flex: 0 0 40px; padding: 8px 0; }
   .chk { font-size: 13px; padding: 4px 0; }
   .hint { font-size: 13px; }
   .diag { font-size: 12px; max-height: 300px; }
