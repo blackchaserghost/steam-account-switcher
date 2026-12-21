@@ -70,92 +70,112 @@
       return { ok: false, msg: tr('missingConfirmCreds') };
     }
 
-    const time = nowWithOffset(payload.clockOffset);
     const device = await SC.deviceId(steamId64);
-    const listKey = await SC.confirmationKey(identity, time, 'list');
-
-    const listUrl = 'https://steamcommunity.com/mobileconf/getlist' +
-      '?p=' + encodeURIComponent(device) +
-      '&a=' + encodeURIComponent(steamId64) +
-      '&k=' + encodeURIComponent(listKey) +
-      '&t=' + time +
-      '&m=react&tag=list';
-
-    let data;
-    try {
-      const res = await fetch(listUrl, { credentials: 'include', signal });
-      if (!res.ok) return { ok: false, msg: tr('loadListHttpFailed', res.status) };
-      data = await res.json();
-    } catch (e) {
-      return { ok: false, msg: tr('loadListFailedWith', e.message) };
-    }
-
-    if (!data || !data.success) {
-      const needauth = data && data.needauth;
-      return {
-        ok: false,
-        needAuth: !!needauth,
-        msg: needauth ? tr('notLoggedInSwitch') : ((data && (data.message || data.detail)) || tr('loadListFailed'))
-      };
-    }
-
-    const confs = (data.conf || []).map((c) => ({
-      id: c.id,
-      key: c.nonce,
-      creator: c.creator_id,
-      type: c.type,
-      typeName: c.type_name || '',
-      headline: c.headline || '',
-      receiving: (c.summary || [])[1] || '',
-      sending: (c.summary || [])[0] || '',
-      icon: c.icon || '',
-      kind: classifyConfirmation(c.type_name, c.headline)
-    }));
-
-    if (payload.listOnly) {
-      return { ok: true, listOnly: true, count: confs.length, confirmations: confs };
-    }
-
+    // 整批只导入一次 HMAC 密钥，每条只做签名。
+    const signConfirm = SC.confirmationKeySigner(identity);
     const cancel = !!payload.cancel;
     const op = cancel ? 'cancel' : 'allow';
     const tag = cancel ? 'cancel' : 'allow';
-    // 必须显式传 items：不传视为「拒绝执行」，避免任何消息误触发全量确认
-    if (!Array.isArray(payload.items) || !payload.items.length) {
-      return { ok: false, msg: tr('confirmNoItems') };
+    let targets = null;
+    if (!payload.listOnly) {
+      // 必须显式传 items：不传视为「拒绝执行」，避免任何消息误触发全量确认
+      if (!Array.isArray(payload.items) || !payload.items.length) {
+        return { ok: false, msg: tr('confirmNoItems') };
+      }
+      // 弹窗已经持有列表里的 id 与 nonce：直接沿用，省掉一次 getlist 往返。
+      // 只要有任一条缺 nonce，仍按原路重新拉列表核对。
+      const hasAllNonces = payload.items.every((i) => i && i.id != null && String(i.id) !== '' && typeof i.key === 'string' && i.key.length > 0);
+      if (hasAllNonces) targets = payload.items.map((i) => ({ id: String(i.id), key: i.key }));
     }
-    const ids = new Set(payload.items.map((i) => String(i.id)));
-    const targets = confs.filter((c) => ids.has(String(c.id)));
-    if (targets.length === 0) {
-      return { ok: true, count: 0, accepted: 0, results: [], msg: tr('confirmItemsGone') };
+
+    if (!targets) {
+      const time = nowWithOffset(payload.clockOffset);
+      const listKey = await signConfirm(time, 'list');
+      const listUrl = 'https://steamcommunity.com/mobileconf/getlist' +
+        '?p=' + encodeURIComponent(device) +
+        '&a=' + encodeURIComponent(steamId64) +
+        '&k=' + encodeURIComponent(listKey) +
+        '&t=' + time +
+        '&m=react&tag=list';
+
+      let data;
+      try {
+        const res = await fetch(listUrl, { credentials: 'include', signal });
+        if (!res.ok) return { ok: false, msg: tr('loadListHttpFailed', res.status) };
+        data = await res.json();
+      } catch (e) {
+        return { ok: false, msg: tr('loadListFailedWith', e.message) };
+      }
+
+      if (!data || !data.success) {
+        const needauth = data && data.needauth;
+        return {
+          ok: false,
+          needAuth: !!needauth,
+          msg: needauth ? tr('notLoggedInSwitch') : ((data && (data.message || data.detail)) || tr('loadListFailed'))
+        };
+      }
+
+      const confs = (data.conf || []).map((c) => ({
+        id: c.id,
+        key: c.nonce,
+        creator: c.creator_id,
+        type: c.type,
+        typeName: c.type_name || '',
+        headline: c.headline || '',
+        receiving: (c.summary || [])[1] || '',
+        sending: (c.summary || [])[0] || '',
+        icon: c.icon || '',
+        kind: classifyConfirmation(c.type_name, c.headline)
+      }));
+
+      if (payload.listOnly) {
+        return { ok: true, listOnly: true, count: confs.length, confirmations: confs };
+      }
+
+      const ids = new Set(payload.items.map((i) => String(i.id)));
+      targets = confs.filter((c) => ids.has(String(c.id)));
+      if (targets.length === 0) {
+        return { ok: true, count: 0, accepted: 0, results: [], msg: tr('confirmItemsGone') };
+      }
     }
 
     const results = [];
     let lastTime = 0;
-    for (const c of targets) {
-      // 确认 key 由 (identity_secret, time, tag) 派生：一批复用同一个 t/k 连发时 Steam 只认第一条，
-      // 其余被当成同一次动作的重复提交。每条都要有自己的时间戳。
-      let actTime = nowWithOffset(payload.clockOffset);
-      for (let w = 0; w < 4 && actTime <= lastTime; w++) {
-        await new Promise((res) => setTimeout(res, 250));
-        actTime = nowWithOffset(payload.clockOffset);
-      }
-      if (actTime <= lastTime) actTime = lastTime + 1;
-      lastTime = actTime;
-      const certKey = await SC.confirmationKey(identity, actTime, tag);
+    // 确认 key 由 (identity_secret, time, tag) 派生：同一 t/k 只能用于一次提交，每条必须用自己的 t。
+    // Steam 接受时间窗口内的未来时间戳且并发提交互不干扰（2026-12-21 真机：超前 300 秒被接受、600 秒被拒，边界取 240 秒留余量），
+    // 因此按秒递增为每条分配独立 t 后分波并发提交，不再逐条等整秒；单条使用当前秒。
+    const CONFIRM_AHEAD_MAX = 240;
+    const CONFIRM_CONCURRENCY = 16;
+
+    // 单条确认请求的超时（毫秒）。请求挂死时中止并记失败，不拖住整批。
+    const CONFIRM_REQUEST_TIMEOUT_MS = 15000;
+
+    async function postConfirm(c, actTime) {
+      const certKey = await signConfirm(actTime, tag);
       const form = new URLSearchParams({
         op, cid: c.id, ck: c.key, p: device, a: steamId64, k: certKey, t: String(actTime), m: 'react', tag
       });
       // ajaxop 不是幂等的：只在「请求根本没发出去/网络异常」时重试一次，
       // 拿到 HTTP 响应（哪怕 success=false）就不再重发，避免重复提交。
+      // 超时说明请求可能已被 Steam 处理，同样不重试。
       let done = null;
       for (let attempt = 0; attempt < 2 && !done; attempt++) {
+        const ctrl = new AbortController();
+        let timedOut = false;
+        const onAbort = () => { try { ctrl.abort(); } catch (e) { /* ignore */ } };
+        if (signal) {
+          if (signal.aborted) ctrl.abort();
+          else if (typeof signal.addEventListener === 'function') signal.addEventListener('abort', onAbort, { once: true });
+        }
+        const timer = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch (e) { /* ignore */ } }, CONFIRM_REQUEST_TIMEOUT_MS);
         try {
           const r = await fetch('https://steamcommunity.com/mobileconf/ajaxop', {
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: form.toString(),
-            signal
+            signal: ctrl.signal
           });
           let j = null;
           try { j = await r.json(); } catch (e) { j = null; }
@@ -166,13 +186,63 @@
             message: why || (r.ok ? tr('steamRejectedItem', r.status) : 'HTTP ' + r.status)
           };
         } catch (e) {
-          if (signal && signal.aborted) return { ok: false, cancelled: true, msg: tr('cancelled') };
+          if (signal && signal.aborted) return { id: c.id, ok: false, cancelled: true, msg: tr('cancelled') };
+          if (timedOut) return { id: c.id, ok: false, timeout: true, message: tr('confirmTimeout') };
           if (attempt === 1) done = { id: c.id, ok: false, message: tr('networkError', e.message) };
           else await new Promise((res) => setTimeout(res, 800));
+        } finally {
+          clearTimeout(timer);
+          if (signal && typeof signal.removeEventListener === 'function') signal.removeEventListener('abort', onAbort);
         }
       }
-      results.push(done || { id: c.id, ok: false, message: tr('unknownError') });
+      return done || { id: c.id, ok: false, message: tr('unknownError') };
     }
+
+    let idx = 0;
+    while (idx < targets.length) {
+      let now = nowWithOffset(payload.clockOffset);
+      let next = Math.max(now, lastTime + 1);
+      while (next > now + CONFIRM_AHEAD_MAX) {
+        if (signal && signal.aborted) return { ok: false, cancelled: true, msg: tr('cancelled') };
+        await new Promise((res) => setTimeout(res, Math.max(50, (next - CONFIRM_AHEAD_MAX - now) * 1000 + 20)));
+        now = nowWithOffset(payload.clockOffset);
+        next = Math.max(now, lastTime + 1);
+      }
+      const room = Math.max(1, now + CONFIRM_AHEAD_MAX - next + 1);
+      const n = Math.min(targets.length - idx, room);
+      const wave = targets.slice(idx, idx + n);
+      const waveRes = new Array(wave.length);
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < wave.length) {
+          const j = cursor++;
+          waveRes[j] = await postConfirm(wave[j], next + j);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(CONFIRM_CONCURRENCY, wave.length) }, () => worker()));
+      for (const rr of waveRes) {
+        if (rr && rr.cancelled) return { ok: false, cancelled: true, msg: tr('cancelled') };
+      }
+      for (const rr of waveRes) results.push(rr);
+      lastTime = next + n - 1;
+      idx += n;
+    }
+
+    // 并发提交失败的条目回退到逐秒模式各重试一次：等真实时间越过已用过的最大 t 后再发
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].ok || results[i].timeout) continue;
+      let actTime = nowWithOffset(payload.clockOffset);
+      for (let w = 0; w < 70 && actTime <= lastTime; w++) {
+        if (signal && signal.aborted) return { ok: false, cancelled: true, msg: tr('cancelled') };
+        await new Promise((res) => setTimeout(res, Math.max(50, (lastTime + 1 - actTime) * 1000 + 20)));
+        actTime = nowWithOffset(payload.clockOffset);
+      }
+      if (actTime <= lastTime) actTime = lastTime + 1;
+      lastTime = actTime;
+      results[i] = await postConfirm(targets[i], actTime);
+      if (results[i] && results[i].cancelled) return { ok: false, cancelled: true, msg: tr('cancelled') };
+    }
+
     const okCount = results.filter((r) => r.ok).length;
     return { ok: okCount === targets.length, count: targets.length, accepted: okCount, results };
   }
@@ -209,7 +279,7 @@
     if (msg.type === 'PING') return Promise.resolve({
       ok: true, page: location.href, injected: true,
       hasAuth: !!(self.SteamAuth && self.SteamAuth.webLogin),
-      hasCrypto: !!(SC && SC.deviceId && SC.confirmationKey)
+      hasCrypto: !!(SC && SC.deviceId && SC.confirmationKey && SC.confirmationKeySigner)
     });
     return null; // 不认识的类型不响应
   }

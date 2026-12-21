@@ -272,6 +272,15 @@
   "allowingSelected": {
     "message": "Allowing selected items…"
   },
+  "allowingProgress": {
+    "message": "Allowing {0}/{1}"
+  },
+  "denyingProgress": {
+    "message": "Denying {0}/{1}"
+  },
+  "confirmTimeout": {
+    "message": "Request timed out"
+  },
   "allowedCount": {
     "message": "Allowed {0} item(s) ✅"
   },

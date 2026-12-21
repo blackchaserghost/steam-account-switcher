@@ -395,6 +395,8 @@ function closeModal() {
 async function loadConfirmations(acc, keepMsg) {
   try {
     const r = await send({ type: 'CONFIRM_LIST', name: acc.name });
+    // 弹窗已关闭或已切到别的账户：丢弃这次迟到的列表
+    if (!modalAccount || modalAccount !== acc) return;
     if (r && r.listOnly && Array.isArray(r.confirmations)) {
       modalItems = r.confirmations.map((c) => ({
         id: c.id,
@@ -411,6 +413,7 @@ async function loadConfirmations(acc, keepMsg) {
       modalMsgShow((r && r.msg) || tr('loadConfirmationsFailed'), 'err');
     }
   } catch (e) {
+    if (!modalAccount || modalAccount !== acc) return;
     modalBody.innerHTML = '';
     modalMsgShow(tr('readFailed', e.message), 'err');
   }
@@ -475,6 +478,16 @@ function describeItems(items) {
 async function runConfirm(items, cancel) {
   if (!modalAccount || !items || !items.length) return;
   modalMsgShow(cancel ? tr('denyingSelected') : tr('allowingSelected'), '');
+  // 长连接只用于显示已完成条数；连接不可用时退回原来的处理中提示。
+  let progressPort = null;
+  try {
+    progressPort = chrome.runtime.connect({ name: 'confirm-progress' });
+    progressPort.onMessage.addListener((p) => {
+      if (!p || p.type !== 'CONFIRM_PROGRESS' || !modalAccount) return;
+      if (!p.total) { modalMsgShow(tr(p.cancel ? 'denyingSelected' : 'allowingSelected'), ''); return; }
+      modalMsgShow(tr(p.cancel ? 'denyingProgress' : 'allowingProgress', p.done, p.total), '');
+    });
+  } catch (e) { progressPort = null; }
   try {
     const r = await send({
       type: 'CONFIRM',
@@ -492,9 +505,17 @@ async function runConfirm(items, cancel) {
     } else {
       modalMsgShow((r && r.msg) || tr('operationFailed'), 'err');
     }
-    await loadConfirmations(modalAccount, true);
+    // 先按结果本地移除已成功的条目，列表刷新放到后台，不再阻塞结果展示
+    const okIds = new Set(((r && r.results) || []).filter((x) => x && x.ok).map((x) => String(x.id)));
+    if (okIds.size) {
+      modalItems = modalItems.filter((m) => !okIds.has(String(m.id)));
+      renderConfirmations();
+    }
+    if (modalAccount) loadConfirmations(modalAccount, true);
   } catch (e) {
     modalMsgShow(tr('operationFailedWith', e.message), 'err');
+  } finally {
+    if (progressPort) { try { progressPort.disconnect(); } catch (e) { /* ignore */ } }
   }
 }
 

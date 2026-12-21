@@ -272,6 +272,15 @@
   "allowingSelected": {
     "message": "正在允许所选…"
   },
+  "allowingProgress": {
+    "message": "允许中 {0}/{1}"
+  },
+  "denyingProgress": {
+    "message": "拒绝中 {0}/{1}"
+  },
+  "confirmTimeout": {
+    "message": "请求超时"
+  },
   "allowedCount": {
     "message": "已允许 {0} 条 ✅"
   },

@@ -2367,70 +2367,152 @@ async function onAuthCookiesChanged() {
 }
 
 // ---------- 交易确认 ----------
-async function backgroundConfirm(account, listOnly, items, cancel) {
+// 单条确认请求的超时（毫秒）。请求挂死时中止并记失败，不拖住整批。
+let CONFIRM_REQUEST_TIMEOUT_MS = 15000;
+async function backgroundConfirm(account, listOnly, items, cancel, onProgress) {
   const steamId64 = String(account.steamId64 || account.steamId || account.steamid || '').trim();
   const identity = String(account.identitySecret || '').trim();
   if (!steamId64 || !identity) return { ok: false, msg: tr('confirmMissingCreds') };
-  const time = nowSec() + (await getClockOffset());
   const device = await self.SteamCrypto.deviceId(steamId64);
-  const listKey = await self.SteamCrypto.confirmationKey(identity, time, 'list');
-  const listUrl = 'https://steamcommunity.com/mobileconf/getlist?p=' + encodeURIComponent(device) +
-    '&a=' + encodeURIComponent(steamId64) + '&k=' + encodeURIComponent(listKey) + '&t=' + time + '&m=react&tag=list';
-  let data;
-  try {
-    const res = await fetch(listUrl, { credentials: 'include' });
-    if (!res.ok) return { ok: false, msg: tr('confirmLoadListHttp', res.status) };
-    data = await res.json();
-  } catch (e) {
-    return { ok: false, msg: tr('confirmLoadListFailedWith', e.message) };
+  let targets = null;
+  if (!listOnly) {
+    if (!Array.isArray(items) || !items.length) return { ok: false, msg: tr('confirmNoItems') };
+    // 弹窗已经持有列表里的 id 与 nonce：直接沿用，省掉一次 getlist 往返。
+    // 只要有任一条缺 nonce，仍按原路重新拉列表核对。
+    const hasAllNonces = items.every((i) => i && i.id != null && String(i.id) !== '' && typeof i.key === 'string' && i.key.length > 0);
+    if (hasAllNonces) targets = items.map((i) => ({ id: String(i.id), key: i.key }));
   }
-  if (!data || !data.success) {
-    return { ok: false, needAuth: !!(data && data.needauth), msg: (data && (data.message || data.detail)) || tr('confirmLoadListFailed') };
+  if (!targets) {
+    const time = nowSec() + (await getClockOffset());
+    const listKey = await self.SteamCrypto.confirmationKey(identity, time, 'list');
+    const listUrl = 'https://steamcommunity.com/mobileconf/getlist?p=' + encodeURIComponent(device) +
+      '&a=' + encodeURIComponent(steamId64) + '&k=' + encodeURIComponent(listKey) + '&t=' + time + '&m=react&tag=list';
+    let data;
+    try {
+      const res = await fetch(listUrl, { credentials: 'include' });
+      if (!res.ok) return { ok: false, msg: tr('confirmLoadListHttp', res.status) };
+      data = await res.json();
+    } catch (e) {
+      return { ok: false, msg: tr('confirmLoadListFailedWith', e.message) };
+    }
+    if (!data || !data.success) {
+      return { ok: false, needAuth: !!(data && data.needauth), msg: (data && (data.message || data.detail)) || tr('confirmLoadListFailed') };
+    }
+    const confs = (data.conf || []).map((c) => ({
+      id: c.id, key: c.nonce, creator: c.creator_id, type: c.type, typeName: c.type_name || '',
+      headline: c.headline || '', sending: (c.summary || [])[0] || '', receiving: (c.summary || [])[1] || '',
+      kind: classifyConfirmation(c.type_name, c.headline)
+    }));
+    if (listOnly) return { ok: true, listOnly: true, count: confs.length, confirmations: confs };
+    const ids = new Set(items.map((i) => String(i.id)));
+    targets = confs.filter((c) => ids.has(String(c.id)));
+    if (targets.length === 0) return { ok: true, count: 0, accepted: 0, results: [], msg: tr('confirmItemsGone') };
   }
-  const confs = (data.conf || []).map((c) => ({
-    id: c.id, key: c.nonce, creator: c.creator_id, type: c.type, typeName: c.type_name || '',
-    headline: c.headline || '', sending: (c.summary || [])[0] || '', receiving: (c.summary || [])[1] || '',
-    kind: classifyConfirmation(c.type_name, c.headline)
-  }));
-  if (listOnly) return { ok: true, listOnly: true, count: confs.length, confirmations: confs };
-  if (!items || !items.length) return { ok: false, msg: tr('confirmNoItems') };
-  const ids = new Set(items.map((i) => String(i.id)));
-  const targets = confs.filter((c) => ids.has(String(c.id)));
-  if (targets.length === 0) return { ok: true, count: 0, accepted: 0, results: [], msg: tr('confirmItemsGone') };
   const op = cancel ? 'cancel' : 'allow';
   const tag = cancel ? 'cancel' : 'allow';
   const clockOffset = await getClockOffset();
   const startedAt = Date.now();
   const results = [];
   let lastTime = 0;
-  for (const c of targets) {
-    // 确认 key 由 (identity_secret, time, tag) 派生：一批里复用同一个 t/k 连发，Steam 只认第一条，
-    // 后面的会被当成同一次动作的重复提交（2026-11 真机：一次允许 5 条只成功 1 条）。
+  const report = typeof onProgress === 'function' ? onProgress : null;
+  let doneCount = 0;
+  let acceptedCount = 0;
+  let waveCount = 0;
+  let slowestMs = 0;
+  const sendProgress = () => {
+    if (!report) return;
+    try { report(doneCount, targets.length, acceptedCount); } catch (e) { /* 进度回调失败不影响确认 */ }
+  };
+  // 整批只导入一次 HMAC 密钥，每条只做签名。
+  const signConfirm = self.SteamCrypto.confirmationKeySigner(identity);
+
+  // 确认 key 由 (identity_secret, time, tag) 派生：同一 t/k 只能用于一次提交
+  // （2026-11 真机：一次允许 5 条只成功 1 条）。每条必须用自己的 t。
+  // Steam 接受时间窗口内的未来时间戳且并发提交互不干扰（2026-12-21 真机：超前 300 秒被接受、600 秒被拒，边界取 240 秒留余量），
+  // 因此按秒递增为每条分配独立 t 后分波并发提交，不再逐条等整秒；单条使用当前秒。
+  // 单波可用的时间戳不超过当前时间 + CONFIRM_AHEAD_MAX；超出窗口时等窗口推进。
+  // 并发提交失败的条目回退到逐秒模式各重试一次。
+  const CONFIRM_AHEAD_MAX = 240;
+  const CONFIRM_CONCURRENCY = 16;
+
+  async function postConfirm(c, actTime) {
+    const key = await signConfirm(actTime, tag);
+    const form = new URLSearchParams({ op, cid: c.id, ck: c.key, p: device, a: steamId64, k: key, t: String(actTime), m: 'react', tag });
+    const started = Date.now();
+    // 单条超时：请求挂住时不拖住整批。超时的请求可能已被 Steam 处理，不进入回退重试。
+    const ctrl = new AbortController();
+    const timeoutMs = (typeof CONFIRM_REQUEST_TIMEOUT_MS === 'number' && CONFIRM_REQUEST_TIMEOUT_MS > 0) ? CONFIRM_REQUEST_TIMEOUT_MS : 15000;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch (e) { /* ignore */ } }, timeoutMs);
+    try {
+      const r = await fetch('https://steamcommunity.com/mobileconf/ajaxop', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form.toString(),
+        signal: ctrl.signal
+      });
+      let j = null;
+      try { j = await r.json(); } catch (e) { j = null; }
+      return { id: c.id, ok: !!(j && j.success), message: confirmFailNote(j, r) };
+    } catch (e) {
+      if (timedOut) return { id: c.id, ok: false, timeout: true, message: tr('confirmTimeout') };
+      return { id: c.id, ok: false, message: 'fetch: ' + e.message };
+    } finally {
+      clearTimeout(timer);
+      const ms = Date.now() - started;
+      if (ms > slowestMs) slowestMs = ms;
+    }
+  }
+
+  let idx = 0;
+  while (idx < targets.length) {
+    let now = nowSec() + clockOffset;
+    let next = Math.max(now, lastTime + 1);
+    while (next > now + CONFIRM_AHEAD_MAX) {
+      await sleep(Math.max(50, (next - CONFIRM_AHEAD_MAX - now) * 1000 + 20));
+      now = nowSec() + clockOffset;
+      next = Math.max(now, lastTime + 1);
+    }
+    const room = Math.max(1, now + CONFIRM_AHEAD_MAX - next + 1);
+    const n = Math.min(targets.length - idx, room);
+    const wave = targets.slice(idx, idx + n);
+    const waveRes = new Array(wave.length);
+    let cursor = 0;
+    waveCount += 1;
+    const worker = async () => {
+      while (cursor < wave.length) {
+        const j = cursor++;
+        const rr = await postConfirm(wave[j], next + j);
+        waveRes[j] = rr;
+        doneCount += 1;
+        if (rr && rr.ok) acceptedCount += 1;
+        sendProgress();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONFIRM_CONCURRENCY, wave.length) }, () => worker()));
+    for (const rr of waveRes) results.push(rr);
+    lastTime = next + n - 1;
+    idx += n;
+  }
+
+  for (let i = 0; i < results.length; i++) {
+    if (results[i].ok || results[i].timeout) continue;
     let actTime = nowSec() + clockOffset;
-    for (let w = 0; w < 4 && actTime <= lastTime; w++) {
-      await sleep(250);
+    for (let w = 0; w < 70 && actTime <= lastTime; w++) {
+      await sleep(Math.max(50, (lastTime + 1 - actTime) * 1000 + 20));
       actTime = nowSec() + clockOffset;
     }
     if (actTime <= lastTime) actTime = lastTime + 1;
     lastTime = actTime;
-    const key = await self.SteamCrypto.confirmationKey(identity, actTime, tag);
-    const form = new URLSearchParams({ op, cid: c.id, ck: c.key, p: device, a: steamId64, k: key, t: String(actTime), m: 'react', tag });
-    try {
-      const r = await fetch('https://steamcommunity.com/mobileconf/ajaxop', {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form.toString()
-      });
-      let j = null;
-      try { j = await r.json(); } catch (e) { j = null; }
-      results.push({ id: c.id, ok: !!(j && j.success), message: confirmFailNote(j, r) });
-    } catch (e) {
-      results.push({ id: c.id, ok: false, message: 'fetch: ' + e.message });
-    }
+    results[i] = await postConfirm(targets[i], actTime);
+    if (results[i] && results[i].ok) acceptedCount += 1;
+    sendProgress();
   }
+
   const okCount = results.filter((x) => x.ok).length;
   if (results.length > 1 || okCount !== results.length) {
-    await warn('确认' + (cancel ? '拒绝' : '允许') + '：共 ' + targets.length + ' 条，成功 ' + okCount + ' 条，耗时 ' +
-      Math.round((Date.now() - startedAt) / 1000) + ' 秒' + confirmFailSummary(results));
+    // 不等待写盘：诊断日志由 diagChain 串行落盘，不占用结果返回时间。
+    warn('确认' + (cancel ? '拒绝' : '允许') + '：共 ' + targets.length + ' 条，成功 ' + okCount + ' 条，耗时 ' +
+      Math.round((Date.now() - startedAt) / 1000) + ' 秒，' + waveCount + ' 波，最慢单条 ' + slowestMs + 'ms' + confirmFailSummary(results));
   }
   return { ok: okCount === targets.length, count: targets.length, accepted: okCount, results };
 }
@@ -2524,7 +2606,7 @@ async function confirmAccountTab(name, listOnly, items, cancel) {
 }
 
 // 纯插件确认：后台直连 → 社区域内容脚本同源（后台直连 needAuth 时必须继续走兜底）
-async function confirmAccount(name, listOnly, items, cancel) {
+async function confirmAccount(name, listOnly, items, cancel, onProgress) {
   const { accounts } = await getState();
   const acc = accounts.find((a) => accountNameFor(a) === name);
   if (!acc) return { ok: false, msg: tr('accountNotFound', name) };
@@ -2535,10 +2617,12 @@ async function confirmAccount(name, listOnly, items, cancel) {
     return { ok: false, msg: tr('switchToBeforeConfirm', name) };
   }
 
-  const r = await backgroundConfirm(acc, listOnly, items, cancel);
+  const r = await backgroundConfirm(acc, listOnly, items, cancel, onProgress);
   if (r.ok || r.listOnly) return r;
 
   // 后台直连失败（含 needAuth：SW 跨站请求可能带不上 Steam 自身写入的 cookie）→ 同源兜底
+  // 兜底路径拿不到逐条进度：先复位进度显示，等整批返回后直接展示结果。
+  if (typeof onProgress === 'function') { try { onProgress(-1, 0, 0); } catch (e) { /* ignore */ } }
   const fallback = await confirmAccountTab(name, listOnly, items, cancel);
   if (fallback && (fallback.ok || fallback.listOnly)) return fallback;
   return {
@@ -2649,6 +2733,26 @@ if (chrome.cookies && chrome.cookies.onChanged && typeof chrome.cookies.onChange
     if (!/(^|\.)steampowered\.com$/.test(dom) && !/(^|\.)steamcommunity\.com$/.test(dom)) return;
     authChangeChain = authChangeChain.then(() => onAuthCookiesChanged()).catch(() => {});
   });
+}
+
+// ---------- 确认进度 ----------
+// 弹窗等待整批结果期间用长连接接收已完成条数；端口断开（弹窗关闭）即从集合移除。
+const confirmProgressPorts = new Set();
+if (chrome.runtime && chrome.runtime.onConnect && typeof chrome.runtime.onConnect.addListener === 'function') {
+  chrome.runtime.onConnect.addListener((port) => {
+    if (!port || port.name !== 'confirm-progress') return;
+    confirmProgressPorts.add(port);
+    try {
+      port.onDisconnect.addListener(() => { confirmProgressPorts.delete(port); });
+    } catch (e) { confirmProgressPorts.delete(port); }
+  });
+}
+function broadcastConfirmProgress(cancel, done, total, accepted) {
+  if (!confirmProgressPorts.size) return;
+  const msg = { type: 'CONFIRM_PROGRESS', cancel: !!cancel, done: Number(done) || 0, total: Number(total) || 0, accepted: Number(accepted) || 0 };
+  for (const port of Array.from(confirmProgressPorts)) {
+    try { port.postMessage(msg); } catch (e) { confirmProgressPorts.delete(port); }
+  }
 }
 
 // ---------- 消息路由 ----------
@@ -2942,7 +3046,9 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       sendResponse(r);
     } else if (msg.type === 'CONFIRM') {
       if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
-      sendResponse(await confirmAccount(msg.name, false, msg.items, msg.cancel));
+      sendResponse(await confirmAccount(msg.name, false, msg.items, msg.cancel, (done, total, accepted) => {
+        broadcastConfirmProgress(msg.cancel, done, total, accepted);
+      }));
     } else if (msg.type === 'CONFIRM_LIST') {
       if (!isExtensionPage(sender)) return sendResponse({ ok: false, msg: 'denied' });
       sendResponse(await confirmAccount(msg.name, true));

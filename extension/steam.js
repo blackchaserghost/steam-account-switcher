@@ -49,20 +49,31 @@
 
   // 交易确认用的一次性确认密钥（HMAC-SHA1(identity_secret, time + tag) 的 base64），
   // 与 steam-totp.generateConfirmationKey 一致。tag: 'list' / 'allow' / 'cancel'
-  async function confirmationKey(identitySecretB64, time, tag) {
+  // 批量确认复用同一把导入好的密钥：confirmationKeySigner 只做一次 base64 解码与 importKey，
+  // 返回按 (time, tag) 生成确认密钥的函数；单条仍走 confirmationKey。
+  function confirmationKeySigner(identitySecretB64) {
     const secret = b64ToBytes(identitySecretB64);
-    const tagLen = tag ? (tag.length > 32 ? 32 : tag.length) : 0;
-    const buf = new Uint8Array(8 + tagLen);
-    let t = BigInt(time);
-    for (let i = 7; i >= 0; i--) {
-      buf[i] = Number(t & 0xffn);
-      t >>= 8n;
-    }
-    if (tag) {
-      for (let i = 0; i < tagLen; i++) buf[8 + i] = tag.charCodeAt(i) & 0xff;
-    }
-    const mac = await hmacSha1(secret, buf);
-    return bytesToB64(mac);
+    let keyPromise = null;
+    const getKey = () => keyPromise || (keyPromise = global.crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']));
+    return async function sign(time, tag) {
+      const tagLen = tag ? (tag.length > 32 ? 32 : tag.length) : 0;
+      const buf = new Uint8Array(8 + tagLen);
+      let t = BigInt(time);
+      for (let i = 7; i >= 0; i--) {
+        buf[i] = Number(t & 0xffn);
+        t >>= 8n;
+      }
+      if (tag) {
+        for (let i = 0; i < tagLen; i++) buf[8 + i] = tag.charCodeAt(i) & 0xff;
+      }
+      const key = await getKey();
+      const mac = new Uint8Array(await global.crypto.subtle.sign('HMAC', key, buf));
+      return bytesToB64(mac);
+    };
+  }
+
+  async function confirmationKey(identitySecretB64, time, tag) {
+    return confirmationKeySigner(identitySecretB64)(time, tag);
   }
 
   // SteamID64 -> deviceID（android:xxxx-xxxx-xxxx-xxxx-xxxx），与 steam-totp.getDeviceID 一致
@@ -111,6 +122,7 @@
   global.SteamCrypto = {
     totp,
     confirmationKey,
+    confirmationKeySigner,
     deviceId,
     parseMaFile,
     avatarUrlFromProfileXml,

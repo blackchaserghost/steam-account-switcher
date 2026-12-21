@@ -532,6 +532,105 @@ test('I2 Steam 只回 success:false 时失败原因不能是空串，并要留�
   assert.match(diagText(env), /失败 1 条/);
 });
 
+test('I5 批量确认同波并发提交，每条 t 递增且不超前于当前时间 240 秒', async () => {
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const tAtSend = [];
+  const fetchImpl = async (url, init) => {
+    if (String(url).indexOf('/mobileconf/getlist') >= 0) return confList(['31', '32', '33']);
+    inFlight++;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    const form = new URLSearchParams(String((init && init.body) || ''));
+    tAtSend.push({ id: form.get('cid'), t: Number(form.get('t')), at: Date.now() / 1000 });
+    await new Promise((res) => setTimeout(res, 15));
+    inFlight--;
+    return { ok: true, status: 200, json: async () => ({ success: true }) };
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  const acc = { name: ACC, steamId64: SID, identitySecret: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
+  const resp = await ext.call('backgroundConfirm', acc, false, [{ id: '31' }, { id: '32' }, { id: '33' }], false);
+  assert.equal(resp.ok, true, JSON.stringify(plain(resp)));
+  assert.equal(tAtSend.length, 3);
+  assert.equal(maxInFlight, 3, '同波三条应并发提交');
+  const ts = tAtSend.map((x) => x.t);
+  assert.equal(new Set(ts).size, 3, '每条 t 必须不同');
+  for (let i = 0; i < ts.length; i++) {
+    if (i > 0) assert.ok(ts[i] > ts[i - 1], 't 应递增');
+    assert.ok(ts[i] - tAtSend[i].at <= 240, 't 不能超前当前时间 240 秒以上');
+  }
+});
+
+test('I6 超过时间窗口的批量确认分波提交，任一条 t 不超前当前时间 240 秒', async () => {
+  const ids = Array.from({ length: 300 }, (_, i) => String(100 + i));
+  const posts = [];
+  const clock = { now: 1000000 };
+  const fetchImpl = async (url, init) => {
+    if (String(url).indexOf('/mobileconf/getlist') >= 0) return confList(ids);
+    const form = new URLSearchParams(String((init && init.body) || ''));
+    posts.push({ id: form.get('cid'), t: Number(form.get('t')), now: clock.now });
+    return { ok: true, status: 200, json: async () => ({ success: true }) };
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  ext.global.nowSec = () => clock.now;
+  ext.global.sleep = async (ms) => { clock.now = Math.floor(clock.now + ms / 1000); };
+  const acc = { name: ACC, steamId64: SID, identitySecret: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
+  const resp = await ext.call('backgroundConfirm', acc, false, ids.map((id) => ({ id })), false);
+  assert.equal(resp.ok, true, JSON.stringify(plain(resp)));
+  assert.equal(posts.length, 300);
+  assert.equal(new Set(posts.map((x) => x.t)).size, 300, '300 条各自使用不同的 t');
+  assert.ok(clock.now > 1000000, '超出超前上限后应等待窗口推进再分波');
+  const sorted = posts.slice().sort((a, b) => a.t - b.t);
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0) assert.ok(sorted[i].t > sorted[i - 1].t);
+    assert.ok(sorted[i].t - sorted[i].now <= 240, 't 超前当前时间不得超过 240 秒');
+  }
+});
+
+test('I7 并发提交失败的条目回退逐秒重试一次', async () => {
+  const calls = [];
+  let failOnce = true;
+  const tAtSend = [];
+  const fetchImpl = async (url, init) => {
+    if (String(url).indexOf('/mobileconf/getlist') >= 0) return confList(['41', '42', '43']);
+    const form = new URLSearchParams(String((init && init.body) || ''));
+    calls.push(form.get('cid'));
+    if (form.get('cid') === '41') {
+      tAtSend.push(Number(form.get('t')));
+      if (failOnce) { failOnce = false; return { ok: true, status: 200, json: async () => ({ success: false }) }; }
+    }
+    return { ok: true, status: 200, json: async () => ({ success: true }) };
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  let fakeNow = 2000000;
+  ext.global.nowSec = () => fakeNow;
+  ext.global.sleep = async (ms) => { fakeNow = Math.floor(fakeNow + ms / 1000); };
+  const acc = { name: ACC, steamId64: SID, identitySecret: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
+  const resp = await ext.call('backgroundConfirm', acc, false, [{ id: '41' }, { id: '42' }, { id: '43' }], false);
+  assert.equal(resp.ok, true, JSON.stringify(plain(resp)));
+  assert.equal(calls.filter((x) => x === '41').length, 2, '失败条目只重试一次');
+  assert.equal(calls.filter((x) => x === '42').length, 1, '成功条目不得重发');
+  assert.equal(calls.filter((x) => x === '43').length, 1, '成功条目不得重发');
+  assert.ok(tAtSend[1] > tAtSend[0], '重试使用更大的 t');
+});
+
+test('I8 携带 nonce 的确认直接提交，不再请求 getlist', async () => {
+  const urls = [];
+  const cks = [];
+  const fetchImpl = async (url, init) => {
+    urls.push(String(url));
+    if (String(url).indexOf('/mobileconf/getlist') >= 0) return confList(['51', '52']);
+    const form = new URLSearchParams(String((init && init.body) || ''));
+    cks.push(form.get('ck'));
+    return { ok: true, status: 200, json: async () => ({ success: true }) };
+  };
+  const { ext } = setup({ fetch: fetchImpl });
+  const acc = { name: ACC, steamId64: SID, identitySecret: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
+  const resp = await ext.call('backgroundConfirm', acc, false, [{ id: '51', key: 'nk51' }, { id: '52', key: 'nk52' }], false);
+  assert.equal(resp.ok, true, JSON.stringify(plain(resp)));
+  assert.equal(urls.filter((u) => u.indexOf('/mobileconf/getlist') >= 0).length, 0, '带 nonce 时不应再拉列表');
+  assert.deepEqual(cks.slice().sort(), ['nk51', 'nk52'], '提交使用弹窗传来的 nonce');
+});
+
 test('I3 令牌已过期的 steamLoginSecure 不算已登录', async () => {
   const past = Math.floor(Date.now() / 1000) - 3600;
   const dead = setup({
