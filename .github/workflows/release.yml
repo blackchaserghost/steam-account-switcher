@@ -17,8 +17,8 @@ jobs:
       tag: ${{ steps.check.outputs.tag }}
       should_release: ${{ steps.check.outputs.should_release }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Check manifest version
@@ -74,7 +74,7 @@ jobs:
           ls -l "Steam-Switcher-v${VERSION}.crx" "$ZIP" "README.md"
       - name: Upload workflow artifacts
         if: steps.check.outputs.should_release == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-package
           path: |

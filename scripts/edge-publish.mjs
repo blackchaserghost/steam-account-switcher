@@ -44,6 +44,19 @@ function readStatus(text) {
     return '';
   }
 }
+function isInProgressSubmission(text) {
+  try {
+    const data = JSON.parse(text);
+    return String(data.errorCode || data.ErrorCode || '').toLowerCase() === 'inprogresssubmission';
+  } catch {
+    return false;
+  }
+}
+function inProgressError() {
+  const err = new Error('已有提交正在审核，本次跳过发布');
+  err.inProgress = true;
+  return err;
+}
 async function poll(basePath, opId, label) {
   const deadline = Date.now() + TIMEOUT_MS;
   for (;;) {
@@ -53,7 +66,10 @@ async function poll(basePath, opId, label) {
     console.log(`${label}：HTTP ${res.status} 状态 ${status || '未知'}`);
     if (!res.ok) throw new Error(`${label}查询失败：HTTP ${res.status} ${text.slice(0, 500)}`);
     if (/^succeeded$/i.test(status)) return;
-    if (/^(failed|failedinprogress|cancelled|canceled)$/i.test(status)) throw new Error(`${label}失败：${text.slice(0, 1000)}`);
+    if (/^(failed|failedinprogress|cancelled|canceled)$/i.test(status)) {
+      if (isInProgressSubmission(text)) throw inProgressError();
+      throw new Error(`${label}失败：${text.slice(0, 1000)}`);
+    }
     if (Date.now() >= deadline) throw new Error(`${label}超时`);
     await sleep(POLL_MS);
   }
@@ -87,7 +103,10 @@ async function submit() {
     body: JSON.stringify({ notes }),
   });
   const text = await res.text();
-  if (res.status !== 202 && !res.ok) throw new Error(`提交发布失败：HTTP ${res.status} ${text.slice(0, 500)}`);
+  if (res.status !== 202 && !res.ok) {
+    if (isInProgressSubmission(text)) throw inProgressError();
+    throw new Error(`提交发布失败：HTTP ${res.status} ${text.slice(0, 500)}`);
+  }
   const opId = opIdFromLocation(res.headers.get('location') || '');
   console.log(`发布响应 HTTP ${res.status}，操作 ${opId || '无'}`);
   if (opId) await poll(`/v1/products/${PRODUCT_ID}/submissions`, opId, '发布');
@@ -95,6 +114,10 @@ async function submit() {
 }
 
 main().catch((err) => {
+  if (err && err.inProgress) {
+    console.log(err.message);
+    process.exit(3);
+  }
   console.error(err.message || String(err));
   process.exit(1);
 });

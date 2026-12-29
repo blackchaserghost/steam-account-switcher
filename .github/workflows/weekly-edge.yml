@@ -13,8 +13,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Pick newest timestamped zip from latest release
@@ -63,8 +63,17 @@ jobs:
             echo "done=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          set +e
           node scripts/edge-publish.mjs "dist/${{ steps.pick.outputs.name }}"
-          echo "done=true" >> "$GITHUB_OUTPUT"
+          rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" -eq 3 ]; then
+            echo "已有提交正在审核，本次跳过发布。"
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          else
+            exit "$rc"
+          fi
       - name: Record submitted zip
         if: steps.publish.outputs.done == 'true'
         run: |

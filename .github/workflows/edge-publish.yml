@@ -16,12 +16,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Download store package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-package
           path: dist
@@ -34,4 +34,8 @@ jobs:
         run: |
           ZIP=$(ls dist/Steam-Switcher-v${{ inputs.version }}_*.zip 2>/dev/null | sort | tail -n 1 || true)
           if [ -z "$ZIP" ] || [ ! -f "$ZIP" ]; then echo "::error::Store package not found for version ${{ inputs.version }}"; exit 1; fi
+          set +e
           node scripts/edge-publish.mjs "$ZIP"
+          rc=$?
+          if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then exit 0; fi
+          exit "$rc"
