@@ -482,6 +482,7 @@ async function runConfirm(items, cancel) {
   let progressPort = null;
   try {
     progressPort = chrome.runtime.connect({ name: 'confirm-progress' });
+    progressPort.onDisconnect.addListener(() => { void chrome.runtime.lastError; });
     progressPort.onMessage.addListener((p) => {
       if (!p || p.type !== 'CONFIRM_PROGRESS' || !modalAccount) return;
       if (!p.total) { modalMsgShow(tr(p.cancel ? 'denyingSelected' : 'allowingSelected'), ''); return; }
